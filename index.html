@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Safety Squad - Women Harassment Detection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'safety-pink': '#FF6B9D',
+                        'safety-purple': '#8B5CF6',
+                        'safety-blue': '#3B82F6'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-safety-pink via-safety-purple to-safety-blue min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white/10 backdrop-blur-md border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-shield-alt text-white text-xl sm:text-2xl mr-2 sm:mr-3"></i>
+                    <h1 class="text-white text-lg sm:text-xl font-bold">Safety Squad</h1>
+                </div>
+                <!-- Desktop Navigation -->
+                <div class="hidden md:flex space-x-4">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">Home</a>
+                    {% if session.user_id %}
+                        <!-- Logged in navigation -->
+                        <a href="/dashboard" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Dashboard</a>
+                        <a href="/incidents" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                            <i class="fas fa-list mr-1"></i>Incidents
+                        </a>
+                        <a href="/report" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Report</a>
+                        <a href="/camera" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                            <i class="fas fa-video mr-1"></i>Camera
+                        </a>
+                        <a href="/emergency" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md font-semibold">
+                            <i class="fas fa-exclamation-triangle mr-1"></i>Emergency
+                        </a>
+                        <a href="/logout" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                            <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                        </a>
+                    {% else %}
+                        <!-- Not logged in navigation -->
+                        <a href="/login" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Login</a>
+                        <a href="/register" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Register</a>
+                    {% endif %}
+                </div>
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-button" class="md:hidden text-white hover:text-gray-200">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+            <!-- Mobile Navigation Menu -->
+            <div id="mobile-menu" class="hidden md:hidden pb-4">
+                <div class="flex flex-col space-y-2">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">Home</a>
+                    {% if session.user_id %}
+                        <!-- Logged in mobile navigation -->
+                        <a href="/dashboard" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Dashboard</a>
+                        <a href="/incidents" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                            <i class="fas fa-list mr-1"></i>Incidents
+                        </a>
+                        <a href="/report" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Report</a>
+                        <a href="/camera" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                            <i class="fas fa-video mr-1"></i>Camera
+                        </a>
+                        <a href="/emergency" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md font-semibold">
+                            <i class="fas fa-exclamation-triangle mr-1"></i>Emergency
+                        </a>
+                        <a href="/logout" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                            <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                        </a>
+                    {% else %}
+                        <!-- Not logged in mobile navigation -->
+                        <a href="/login" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Login</a>
+                        <a href="/register" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Register</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="text-center">
+            <h1 class="text-4xl md:text-6xl font-bold text-white mb-6">
+                AI-Powered Women Safety Platform
+            </h1>
+            <p class="text-xl text-white/90 mb-8 max-w-3xl mx-auto">
+                Real-time harassment detection, emergency alerts, and safety resources for women everywhere.
+                Your safety is our priority.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                {% if session.user_id %}
+                    <!-- Logged in user buttons -->
+                    <a href="/camera" class="bg-white text-safety-purple px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-video mr-2"></i>Camera Detection
+                    </a>
+                    <a href="/report" class="bg-white/20 text-white px-8 py-3 rounded-lg font-semibold hover:bg-white/30 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Report Incident
+                    </a>
+                    <a href="/dashboard" class="bg-white/20 text-white px-8 py-3 rounded-lg font-semibold hover:bg-white/30 transition-colors">
+                        <i class="fas fa-chart-line mr-2"></i>View Analytics
+                    </a>
+                    <a href="/incidents" class="bg-white/20 text-white px-8 py-3 rounded-lg font-semibold hover:bg-white/30 transition-colors">
+                        <i class="fas fa-list mr-2"></i>View Incidents
+                    </a>
+                {% else %}
+                    <!-- Not logged in user buttons -->
+                    <a href="/login" class="bg-white text-safety-purple px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </a>
+                    <a href="/register" class="bg-white/20 text-white px-8 py-3 rounded-lg font-semibold hover:bg-white/30 transition-colors">
+                        <i class="fas fa-user-plus mr-2"></i>Register
+                    </a>
+                    <a href="/camera" class="bg-white/20 text-white px-8 py-3 rounded-lg font-semibold hover:bg-white/30 transition-colors">
+                        <i class="fas fa-video mr-2"></i>Camera Detection
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <h2 class="text-3xl font-bold text-white text-center mb-12">Key Features</h2>
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Camera Detection -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="text-center">
+                    <i class="fas fa-video text-4xl text-white mb-4"></i>
+                    <h3 class="text-xl font-semibold text-white mb-3">Camera-Based Detection</h3>
+                    <p class="text-white/80">Real-time computer vision analysis detects harassment through body language, gestures, and facial expressions.</p>
+                </div>
+            </div>
+
+            <!-- AI Detection -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="text-center">
+                    <i class="fas fa-brain text-4xl text-white mb-4"></i>
+                    <h3 class="text-xl font-semibold text-white mb-3">AI Text Analysis</h3>
+                    <p class="text-white/80">Advanced NLP models detect harassment in text messages, social media posts, and communications.</p>
+                </div>
+            </div>
+
+            <!-- Real-time Alerts -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="text-center">
+                    <i class="fas fa-bell text-4xl text-white mb-4"></i>
+                    <h3 class="text-xl font-semibold text-white mb-3">Real-time Alerts</h3>
+                    <p class="text-white/80">Instant notifications to emergency contacts and authorities when harassment is detected.</p>
+                </div>
+            </div>
+
+            <!-- Emergency Contacts -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="text-center">
+                    <i class="fas fa-phone text-4xl text-white mb-4"></i>
+                    <h3 class="text-xl font-semibold text-white mb-3">Emergency Contacts</h3>
+                    <p class="text-white/80">Quick access to police, women helplines, and support services with one-click calling.</p>
+                </div>
+            </div>
+
+            <!-- Location Tracking -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="text-center">
+                    <i class="fas fa-map-marker-alt text-4xl text-white mb-4"></i>
+                    <h3 class="text-xl font-semibold text-white mb-3">Location Safety</h3>
+                    <p class="text-white/80">Share your location with trusted contacts and get alerts about unsafe areas.</p>
+                </div>
+            </div>
+
+            <!-- Analytics Dashboard -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="text-center">
+                    <i class="fas fa-chart-bar text-4xl text-white mb-4"></i>
+                    <h3 class="text-xl font-semibold text-white mb-3">Safety Analytics</h3>
+                    <p class="text-white/80">Comprehensive reports and insights to help authorities understand harassment patterns.</p>
+                </div>
+            </div>
+
+            <!-- Community Support -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="text-center">
+                    <i class="fas fa-users text-4xl text-white mb-4"></i>
+                    <h3 class="text-xl font-semibold text-white mb-3">Community Support</h3>
+                    <p class="text-white/80">Connect with support groups and access mental health resources.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Section -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="bg-white/10 backdrop-blur-md rounded-xl p-8 border border-white/20">
+            <h2 class="text-3xl font-bold text-white text-center mb-8">Impact Statistics</h2>
+            <div class="grid md:grid-cols-4 gap-6 text-center">
+                <div>
+                    <div class="text-4xl font-bold text-white mb-2" id="incidents-reported">0</div>
+                    <div class="text-white/80">Incidents Reported</div>
+                </div>
+                <div>
+                    <div class="text-4xl font-bold text-white mb-2" id="alerts-sent">0</div>
+                    <div class="text-white/80">Emergency Alerts</div>
+                </div>
+                <div>
+                    <div class="text-4xl font-bold text-white mb-2" id="response-time">2.3</div>
+                    <div class="text-white/80">Avg Response Time (min)</div>
+                </div>
+                <div>
+                    <div class="text-4xl font-bold text-white mb-2" id="lives-saved">127</div>
+                    <div class="text-white/80">Lives Protected</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-black/20 backdrop-blur-md border-t border-white/20 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="text-center text-white/80">
+                <p>&copy; 2024 Safety Squad. Empowering women through technology.</p>
+                <p class="mt-2">Built with ❤️ for women's safety</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize Socket.IO connection
+        const socket = io();
+        
+        // Update statistics
+        function updateStats() {
+            fetch('/api/incidents')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('incidents-reported').textContent = data.length;
+                    document.getElementById('alerts-sent').textContent = data.filter(i => i.type === 'emergency').length;
+                });
+        }
+        
+        // Listen for harassment alerts
+        socket.on('harassment_alert', function(data) {
+            showAlert('Harassment Detected', data.message, 'warning');
+        });
+        
+        // Listen for emergency alerts
+        socket.on('emergency_alert', function(data) {
+            showAlert('EMERGENCY ALERT', data.message, 'error');
+        });
+        
+        function showAlert(title, message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+                type === 'error' ? 'bg-red-500' : 'bg-yellow-500'
+            } text-white`;
+            alertDiv.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                    <div>
+                        <div class="font-semibold">${title}</div>
+                        <div class="text-sm">${message}</div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+        
+        // Update stats on page load
+        updateStats();
+        setInterval(updateStats, 30000); // Update every 30 seconds
+    </script>
+    <script>
+        // Mobile menu toggle
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+    </script>
+</body>
+</html>

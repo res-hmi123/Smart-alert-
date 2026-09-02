@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Safety Squad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'safety-pink': '#FF6B9D',
+                        'safety-purple': '#8B5CF6',
+                        'safety-blue': '#3B82F6'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-safety-pink via-safety-purple to-safety-blue min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white/10 backdrop-blur-md border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-shield-alt text-white text-xl sm:text-2xl mr-2 sm:mr-3"></i>
+                    <h1 class="text-white text-lg sm:text-xl font-bold">Safety Squad</h1>
+                </div>
+                <!-- Desktop Navigation -->
+                <div class="hidden md:flex space-x-4">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/login" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Login</a>
+                    <a href="/register" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">Register</a>
+                </div>
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-button" class="md:hidden text-white hover:text-gray-200">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+            <!-- Mobile Navigation Menu -->
+            <div id="mobile-menu" class="hidden md:hidden pb-4">
+                <div class="flex flex-col space-y-2">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/login" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Login</a>
+                    <a href="/register" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">Register</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="bg-white/10 backdrop-blur-md rounded-xl p-8 border border-white/20">
+            <h1 class="text-3xl font-bold text-white mb-8 text-center">
+                <i class="fas fa-user-plus mr-3"></i>Register for Safety Squad
+            </h1>
+            <p class="text-white/80 text-center mb-8">
+                Register to enable real-time harassment detection and emergency alerts. Your information helps us provide better safety services.
+            </p>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-4 p-3 rounded-lg {% if category == 'error' %}bg-red-500/20 border border-red-500/30 text-red-300{% elif category == 'success' %}bg-green-500/20 border border-green-500/30 text-green-300{% else %}bg-blue-500/20 border border-blue-500/30 text-blue-300{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Registration Form -->
+            <form method="POST" class="space-y-6">
+                <!-- Name -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        <i class="fas fa-user mr-2"></i>Full Name *
+                    </label>
+                    <input type="text" name="name" placeholder="Enter your full name" required
+                           class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50">
+                </div>
+
+                <!-- Mobile Number -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        <i class="fas fa-phone mr-2"></i>Mobile Number *
+                    </label>
+                    <input type="tel" name="mobile" placeholder="Enter your mobile number" required
+                           class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50">
+                    <p class="text-white/60 text-sm mt-1">Used for emergency contacts and alerts</p>
+                </div>
+
+                <!-- Email (Optional) -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        <i class="fas fa-envelope mr-2"></i>Email Address (Optional)
+                    </label>
+                    <input type="email" name="email" placeholder="Enter your email address"
+                           class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50">
+                </div>
+
+                <!-- Password -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        <i class="fas fa-lock mr-2"></i>Password *
+                    </label>
+                    <input type="password" name="password" placeholder="Create a password (min 6 characters)" required
+                           class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50">
+                    <p class="text-white/60 text-sm mt-1">Password must be at least 6 characters long</p>
+                </div>
+
+                <!-- Emergency Contact -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        <i class="fas fa-user-friends mr-2"></i>Emergency Contact Number
+                    </label>
+                    <input type="tel" name="emergency_contact" placeholder="Emergency contact mobile number"
+                           class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50">
+                    <p class="text-white/60 text-sm mt-1">Someone we can contact in case of emergency</p>
+                </div>
+
+                <!-- Privacy Notice -->
+                <div class="bg-white/5 rounded-lg p-4 border border-white/20">
+                    <h3 class="text-white font-semibold mb-2">
+                        <i class="fas fa-shield-alt mr-2"></i>Privacy & Safety Notice
+                    </h3>
+                    <ul class="text-white/80 text-sm space-y-1">
+                        <li>• Your information is used only for safety and emergency purposes</li>
+                        <li>• We never share your data with third parties</li>
+                        <li>• All communications are encrypted and secure</li>
+                        <li>• You can update or delete your information anytime</li>
+                    </ul>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="text-center">
+                    <button type="submit" 
+                            class="bg-white text-safety-purple px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-user-check mr-2"></i>Register Now
+                    </button>
+                </div>
+            </form>
+
+            <!-- Registration Success -->
+            <div id="registrationSuccess" class="hidden mt-6 bg-green-500/20 rounded-lg p-4 border border-green-500/30">
+                <div class="text-center">
+                    <i class="fas fa-check-circle text-green-400 text-3xl mb-3"></i>
+                    <h3 class="text-white font-semibold mb-2">Registration Successful!</h3>
+                    <p class="text-white/80 mb-4">You are now registered with Safety Squad. Real-time harassment detection is now active.</p>
+                    <div class="space-y-2">
+                        <a href="/report" class="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-semibold mr-3">
+                            <i class="fas fa-plus mr-1"></i>Report Incident
+                        </a>
+                        <a href="/camera" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold">
+                            <i class="fas fa-video mr-1"></i>Camera Detection
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mobile number formatting
+        document.querySelector('input[name="mobile"]').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, ''); // Remove non-digits
+            if (value.length > 15) {
+                value = value.substring(0, 15);
+            }
+            e.target.value = value;
+        });
+
+        document.querySelector('input[name="emergency_contact"]').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, ''); // Remove non-digits
+            if (value.length > 15) {
+                value = value.substring(0, 15);
+            }
+            e.target.value = value;
+        });
+    </script>
+    
+    <script>
+        // Mobile menu toggle
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+    </script>
+</body>
+</html>

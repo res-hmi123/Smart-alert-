@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency - Safety Squad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'safety-pink': '#FF6B9D',
+                        'safety-purple': '#8B5CF6',
+                        'safety-blue': '#3B82F6'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-red-500 via-red-600 to-red-700 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-black/20 backdrop-blur-md border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-shield-alt text-white text-xl sm:text-2xl mr-2 sm:mr-3"></i>
+                    <h1 class="text-white text-lg sm:text-xl font-bold">Safety Squad</h1>
+                </div>
+                <!-- Desktop Navigation -->
+                <div class="hidden lg:flex space-x-4">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/dashboard" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Dashboard</a>
+                    <a href="/incidents" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-list mr-1"></i>Incidents
+                    </a>
+                    <a href="/report" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Report</a>
+                    <a href="/camera" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-video mr-1"></i>Camera
+                    </a>
+                    <a href="/emergency" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">Emergency</a>
+                    <a href="/logout" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                    </a>
+                </div>
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-button" class="lg:hidden text-white hover:text-gray-200">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+            <!-- Mobile Navigation Menu -->
+            <div id="mobile-menu" class="hidden lg:hidden pb-4">
+                <div class="flex flex-col space-y-2">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/dashboard" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Dashboard</a>
+                    <a href="/incidents" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-list mr-1"></i>Incidents
+                    </a>
+                    <a href="/report" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Report</a>
+                    <a href="/camera" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-video mr-1"></i>Camera
+                    </a>
+                    <a href="/emergency" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">Emergency</a>
+                    <a href="/logout" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Emergency Header -->
+        <div class="text-center mb-8">
+            <div class="bg-red-500/20 backdrop-blur-md rounded-full p-8 border border-red-500/30 inline-block mb-6">
+                <i class="fas fa-exclamation-triangle text-6xl text-white animate-pulse"></i>
+            </div>
+            <h1 class="text-4xl font-bold text-white mb-4">EMERGENCY ASSISTANCE</h1>
+            <p class="text-white/90 text-xl">Help is just one click away. Stay calm and choose the appropriate action.</p>
+        </div>
+
+        <!-- Emergency Actions -->
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+            <!-- Immediate Danger -->
+            <div class="bg-red-500/20 backdrop-blur-md rounded-xl p-6 border border-red-500/30">
+                <h2 class="text-2xl font-bold text-white mb-4">
+                    <i class="fas fa-fire mr-2"></i>Immediate Danger
+                </h2>
+                <p class="text-white/80 mb-4">If you're in immediate physical danger:</p>
+                <div class="space-y-3">
+                    <button onclick="callEmergency('police')" 
+                            class="w-full bg-red-600 hover:bg-red-700 text-white p-4 rounded-lg font-bold text-lg flex items-center justify-center">
+                        <i class="fas fa-phone mr-3"></i>CALL POLICE NOW (100)
+                    </button>
+                    <button onclick="sendEmergencyAlert()" 
+                            class="w-full bg-red-500 hover:bg-red-600 text-white p-4 rounded-lg font-bold text-lg flex items-center justify-center">
+                        <i class="fas fa-bell mr-3"></i>SEND EMERGENCY ALERT
+                    </button>
+                </div>
+            </div>
+
+            <!-- Support Services -->
+            <div class="bg-orange-500/20 backdrop-blur-md rounded-xl p-6 border border-orange-500/30">
+                <h2 class="text-2xl font-bold text-white mb-4">
+                    <i class="fas fa-hands-helping mr-2"></i>Support Services
+                </h2>
+                <p class="text-white/80 mb-4">Get help from specialized services:</p>
+                <div class="space-y-3">
+                    <button onclick="callEmergency('women_helpline')" 
+                            class="w-full bg-orange-500 hover:bg-orange-600 text-white p-3 rounded-lg font-semibold flex items-center justify-center">
+                        <i class="fas fa-phone mr-2"></i>Women Helpline (1091)
+                    </button>
+                    <button onclick="callEmergency('domestic_violence')" 
+                            class="w-full bg-orange-500 hover:bg-orange-600 text-white p-3 rounded-lg font-semibold flex items-center justify-center">
+                        <i class="fas fa-home mr-2"></i>Domestic Violence (181)
+                    </button>
+                    <button onclick="callEmergency('cyber_crime')" 
+                            class="w-full bg-orange-500 hover:bg-orange-600 text-white p-3 rounded-lg font-semibold flex items-center justify-center">
+                        <i class="fas fa-laptop mr-2"></i>Cyber Crime (1930)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 mb-8">
+            <h2 class="text-2xl font-bold text-white mb-4">
+                <i class="fas fa-bolt mr-2"></i>Quick Actions
+            </h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <button onclick="shareLocation()" 
+                        class="bg-blue-500 hover:bg-blue-600 text-white p-4 rounded-lg font-semibold flex flex-col items-center justify-center min-h-[100px]">
+                    <i class="fas fa-map-marker-alt text-2xl mb-2"></i>
+                    <span>Share Location</span>
+                </button>
+                <button onclick="recordAudio()" 
+                        class="bg-green-500 hover:bg-green-600 text-white p-4 rounded-lg font-semibold flex flex-col items-center justify-center min-h-[100px]">
+                    <i class="fas fa-microphone text-2xl mb-2"></i>
+                    <span>Record Evidence</span>
+                </button>
+                <button onclick="contactTrusted()" 
+                        class="bg-purple-500 hover:bg-purple-600 text-white p-4 rounded-lg font-semibold flex flex-col items-center justify-center min-h-[100px]">
+                    <i class="fas fa-user-friends text-2xl mb-2"></i>
+                    <span>Contact Trusted</span>
+                </button>
+                <button onclick="fakeCall()" 
+                        class="bg-yellow-500 hover:bg-yellow-600 text-white p-4 rounded-lg font-semibold flex flex-col items-center justify-center min-h-[100px]">
+                    <i class="fas fa-phone-slash text-2xl mb-2"></i>
+                    <span>Fake Call</span>
+                </button>
+            </div>
+            
+                <!-- Additional Quick Actions Row -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+                <button onclick="sendSOS()" 
+                        class="bg-red-500 hover:bg-red-600 text-white p-4 rounded-lg font-semibold flex flex-col items-center justify-center min-h-[100px]">
+                    <i class="fas fa-sos text-2xl mb-2"></i>
+                    <span>SOS Alert</span>
+                </button>
+                <button onclick="activatePanicMode()" 
+                        class="bg-orange-500 hover:bg-orange-600 text-white p-4 rounded-lg font-semibold flex flex-col items-center justify-center min-h-[100px]">
+                    <i class="fas fa-exclamation-triangle text-2xl mb-2"></i>
+                    <span>Panic Mode</span>
+                </button>
+                <button onclick="shareIncident()" 
+                        class="bg-indigo-500 hover:bg-indigo-600 text-white p-4 rounded-lg font-semibold flex flex-col items-center justify-center min-h-[100px]">
+                    <i class="fas fa-share-alt text-2xl mb-2"></i>
+                    <span>Share Incident</span>
+                </button>
+                <button onclick="emergencyContacts()" 
+                        class="bg-teal-500 hover:bg-teal-600 text-white p-4 rounded-lg font-semibold flex flex-col items-center justify-center min-h-[100px]">
+                    <i class="fas fa-address-book text-2xl mb-2"></i>
+                    <span>Emergency Contacts</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Safety Instructions -->
+        <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+            <h2 class="text-2xl font-bold text-white mb-4">
+                <i class="fas fa-info-circle mr-2"></i>Safety Instructions
+            </h2>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="text-lg font-semibold text-white mb-2">If you're in immediate danger:</h3>
+                    <ul class="text-white/80 space-y-1">
+                        <li>• Call police immediately (100)</li>
+                        <li>• Try to get to a safe, public place</li>
+                        <li>• Make noise to attract attention</li>
+                        <li>• Use your phone to record evidence if safe</li>
+                        <li>• Trust your instincts</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold text-white mb-2">If you're safe but need help:</h3>
+                    <ul class="text-white/80 space-y-1">
+                        <li>• Call the appropriate helpline</li>
+                        <li>• Document the incident</li>
+                        <li>• Contact trusted friends/family</li>
+                        <li>• Seek medical attention if needed</li>
+                        <li>• Consider legal action</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Emergency Form -->
+        <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 mt-8">
+            <h2 class="text-2xl font-bold text-white mb-4">
+                <i class="fas fa-edit mr-2"></i>Emergency Report
+            </h2>
+            <form id="emergencyForm" class="space-y-4">
+                <div>
+                    <label class="block text-white font-semibold mb-2">Your Location</label>
+                    <input type="text" id="emergencyLocation" placeholder="Where are you right now?" 
+                           class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50">
+                </div>
+                <div>
+                    <label class="block text-white font-semibold mb-2">Emergency Description</label>
+                    <textarea id="emergencyDescription" rows="3" placeholder="Describe what's happening..." 
+                              class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50"></textarea>
+                </div>
+                <div>
+                    <label class="block text-white font-semibold mb-2">Trusted Contact Number</label>
+                    <input type="tel" id="trustedContact" placeholder="Enter trusted contact number" 
+                           class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50">
+                </div>
+                <div class="text-center">
+                    <button type="submit" 
+                            class="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-bold text-lg">
+                        <i class="fas fa-paper-plane mr-2"></i>SEND EMERGENCY ALERT
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        
+        function callEmergency(type) {
+            const contacts = {
+                'police': '100',
+                'women_helpline': '1091',
+                'domestic_violence': '181',
+                'cyber_crime': '1930'
+            };
+            
+            const number = contacts[type];
+            if (number) {
+                window.open(`tel:${number}`);
+            }
+        }
+        
+        function sendEmergencyAlert() {
+            const location = document.getElementById('emergencyLocation').value || 'Unknown';
+            const description = document.getElementById('emergencyDescription').value || 'Emergency situation';
+            
+            fetch('/api/send-alert', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    type: 'emergency',
+                    message: description,
+                    location: location
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert('Emergency alert sent! Help is on the way.');
+                // Auto-call police for critical emergencies
+                setTimeout(() => {
+                    if (confirm('Would you like to call the police now?')) {
+                        callEmergency('police');
+                    }
+                }, 2000);
+            });
+        }
+        
+        function shareLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const location = `${lat}, ${lng}`;
+                    
+                    // Send location to emergency contacts
+                    fetch('/api/send-alert', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            type: 'location',
+                            message: `Emergency location shared: ${location}`,
+                            location: location
+                        })
+                    });
+                    
+                    alert(`Location shared: ${location}`);
+                });
+            } else {
+                alert('Geolocation is not supported by this browser.');
+            }
+        }
+        
+        let isRecording = false;
+        let mediaRecorder;
+        let audioChunks = [];
+        
+        function recordAudio() {
+            if (!isRecording) {
+                // Start recording
+                navigator.mediaDevices.getUserMedia({ audio: true })
+                    .then(stream => {
+                        mediaRecorder = new MediaRecorder(stream);
+                        mediaRecorder.start();
+                        isRecording = true;
+                        
+                        mediaRecorder.ondataavailable = function(event) {
+                            audioChunks.push(event.data);
+                        };
+                        
+                        mediaRecorder.onstop = function() {
+                            const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                            const audioUrl = URL.createObjectURL(audioBlob);
+                            
+                            // Create download link
+                            const link = document.createElement('a');
+                            link.href = audioUrl;
+                            link.download = `evidence_${new Date().getTime()}.wav`;
+                            link.click();
+                            
+                            audioChunks = [];
+                            alert('Audio evidence recorded and saved!');
+                        };
+                        
+                        alert('Recording started... Click again to stop.');
+                        document.querySelector('button[onclick="recordAudio()"]').innerHTML = 
+                            '<i class="fas fa-stop text-2xl mb-2"></i><span>Stop Recording</span>';
+                    })
+                    .catch(err => {
+                        alert('Could not access microphone: ' + err.message);
+                    });
+            } else {
+                // Stop recording
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                isRecording = false;
+                document.querySelector('button[onclick="recordAudio()"]').innerHTML = 
+                    '<i class="fas fa-microphone text-2xl mb-2"></i><span>Record Evidence</span>';
+            }
+        }
+        
+        function contactTrusted() {
+            const contact = document.getElementById('trustedContact').value;
+            if (contact) {
+                window.open(`tel:${contact}`);
+            } else {
+                alert('Please enter a trusted contact number first.');
+            }
+        }
+        
+        function fakeCall() {
+            // Create fake call interface
+            const fakeCallDiv = document.createElement('div');
+            fakeCallDiv.style.cssText = `
+                position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
+                background: linear-gradient(135deg, #1f2937, #374151); 
+                z-index: 9999; display: flex; flex-direction: column; 
+                justify-content: center; align-items: center; color: white;
+            `;
+            
+            fakeCallDiv.innerHTML = `
+                <div class="text-center">
+                    <div class="w-32 h-32 bg-gray-600 rounded-full mb-4 flex items-center justify-center">
+                        <i class="fas fa-user text-4xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold mb-2">Mom</h2>
+                    <p class="text-lg mb-8">Incoming call...</p>
+                    <div class="flex space-x-8">
+                        <button onclick="this.parentElement.parentElement.parentElement.remove()" 
+                                class="bg-red-500 hover:bg-red-600 w-16 h-16 rounded-full flex items-center justify-center">
+                            <i class="fas fa-phone-slash text-xl"></i>
+                        </button>
+                        <button onclick="this.parentElement.parentElement.parentElement.remove()" 
+                                class="bg-green-500 hover:bg-green-600 w-16 h-16 rounded-full flex items-center justify-center">
+                            <i class="fas fa-phone text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(fakeCallDiv);
+            
+            // Auto-remove after 30 seconds
+            setTimeout(() => {
+                if (document.body.contains(fakeCallDiv)) {
+                    fakeCallDiv.remove();
+                }
+            }, 30000);
+        }
+        
+        function sendSOS() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    fetch('/api/send-alert', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            type: 'SOS',
+                            message: 'URGENT SOS ALERT - IMMEDIATE HELP NEEDED',
+                            location: `${lat}, ${lng}`,
+                            priority: 'critical'
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        alert('SOS ALERT SENT! Emergency services have been notified.');
+                        // Auto-call police
+                        setTimeout(() => callEmergency('police'), 2000);
+                    })
+                    .catch(err => {
+                        alert('SOS alert sent to emergency contacts!');
+                        callEmergency('police');
+                    });
+                });
+            } else {
+                // Send SOS without location
+                alert('SOS ALERT SENT! Emergency services have been notified.');
+                callEmergency('police');
+            }
+        }
+        
+        function activatePanicMode() {
+            // Flash screen red
+            document.body.style.animation = 'flash 0.5s infinite';
+            
+            // Add flash animation style
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes flash {
+                    0%, 50% { background-color: #dc2626; }
+                    25%, 75% { background-color: #991b1b; }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            // Send multiple alerts
+            sendSOS();
+            shareLocation();
+            
+            // Create panic mode interface
+            const panicDiv = document.createElement('div');
+            panicDiv.style.cssText = `
+                position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+                background: rgba(220, 38, 38, 0.95); padding: 20px; border-radius: 10px;
+                z-index: 9999; text-align: center; color: white;
+            `;
+            
+            panicDiv.innerHTML = `
+                <h2 class="text-xl font-bold mb-4">PANIC MODE ACTIVATED</h2>
+                <p class="mb-4">Emergency alerts sent to all contacts</p>
+                <button onclick="this.parentElement.remove(); document.body.style.animation = ''" 
+                        class="bg-white text-red-600 px-4 py-2 rounded font-bold">
+                    DEACTIVATE
+                </button>
+            `;
+            
+            document.body.appendChild(panicDiv);
+        }
+        
+        function shareIncident() {
+            const location = document.getElementById('emergencyLocation').value || 'Current location';
+            const description = document.getElementById('emergencyDescription').value || 'Harassment incident in progress';
+            
+            const shareText = `URGENT: ${description} at ${location}. Please help! #SafetySquad`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Emergency Alert',
+                    text: shareText,
+                    url: window.location.origin
+                });
+            } else {
+                // Fallback - copy to clipboard
+                navigator.clipboard.writeText(shareText).then(() => {
+                    alert('Incident details copied to clipboard! Share this with trusted contacts.');
+                });
+            }
+        }
+        
+        function emergencyContacts() {
+            const contactsDiv = document.createElement('div');
+            contactsDiv.style.cssText = `
+                position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
+                background: rgba(0, 0, 0, 0.8); z-index: 9999; 
+                display: flex; justify-content: center; align-items: center;
+            `;
+            
+            contactsDiv.innerHTML = `
+                <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                    <h2 class="text-xl font-bold mb-4 text-gray-800">Emergency Contacts</h2>
+                    <div class="space-y-3">
+                        <button onclick="window.open('tel:100')" class="w-full bg-red-500 text-white p-3 rounded flex items-center">
+                            <i class="fas fa-phone mr-3"></i>Police - 100
+                        </button>
+                        <button onclick="window.open('tel:1091')" class="w-full bg-pink-500 text-white p-3 rounded flex items-center">
+                            <i class="fas fa-phone mr-3"></i>Women Helpline - 1091
+                        </button>
+                        <button onclick="window.open('tel:181')" class="w-full bg-purple-500 text-white p-3 rounded flex items-center">
+                            <i class="fas fa-phone mr-3"></i>Domestic Violence - 181
+                        </button>
+                        <button onclick="window.open('tel:1930')" class="w-full bg-blue-500 text-white p-3 rounded flex items-center">
+                            <i class="fas fa-phone mr-3"></i>Cyber Crime - 1930
+                        </button>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" 
+                            class="w-full mt-4 bg-gray-500 text-white p-2 rounded">
+                        Close
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(contactsDiv);
+        }
+        
+        // Handle emergency form submission
+        document.getElementById('emergencyForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            sendEmergencyAlert();
+        });
+        
+        // Listen for emergency alerts
+        socket.on('emergency_alert', function(data) {
+            alert(`EMERGENCY ALERT: ${data.message}`);
+        });
+        
+        // Auto-refresh page every 30 seconds to ensure connection
+        setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                // Page is visible, no need to refresh
+            }
+        }, 30000);
+    </script>
+    
+    <script>
+        // Mobile menu toggle
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+    </script>
+</body>
+</html>

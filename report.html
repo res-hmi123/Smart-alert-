@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Incident - Safety Squad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'safety-pink': '#FF6B9D',
+                        'safety-purple': '#8B5CF6',
+                        'safety-blue': '#3B82F6'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-safety-pink via-safety-purple to-safety-blue min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white/10 backdrop-blur-md border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-shield-alt text-white text-xl sm:text-2xl mr-2 sm:mr-3"></i>
+                    <h1 class="text-white text-lg sm:text-xl font-bold">Safety Squad</h1>
+                </div>
+                <!-- Desktop Navigation -->
+                <div class="hidden lg:flex space-x-4">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/dashboard" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Dashboard</a>
+                    <a href="/incidents" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-list mr-1"></i>Incidents
+                    </a>
+                    <a href="/report" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">Report</a>
+                    <a href="/camera" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-video mr-1"></i>Camera
+                    </a>
+                    <a href="/register" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Register</a>
+                    <a href="/emergency" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md font-semibold">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>Emergency
+                    </a>
+                </div>
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-button" class="lg:hidden text-white hover:text-gray-200">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+            <!-- Mobile Navigation Menu -->
+            <div id="mobile-menu" class="hidden lg:hidden pb-4">
+                <div class="flex flex-col space-y-2">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/dashboard" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Dashboard</a>
+                    <a href="/incidents" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-list mr-1"></i>Incidents
+                    </a>
+                    <a href="/report" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">Report</a>
+                    <a href="/camera" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-video mr-1"></i>Camera
+                    </a>
+                    <a href="/register" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Register</a>
+                    <a href="/emergency" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md font-semibold">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>Emergency
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="bg-white/10 backdrop-blur-md rounded-xl p-8 border border-white/20">
+            <h1 class="text-3xl font-bold text-white mb-8 text-center">
+                <i class="fas fa-exclamation-circle mr-3"></i>Report Harassment Incident
+            </h1>
+            
+            <p class="text-white/80 text-center mb-6">
+                <span class="text-red-400">*</span> Required fields must be filled to submit your report.
+            </p>
+
+            <!-- Report Form -->
+            <form id="reportForm" class="space-y-6" enctype="multipart/form-data">
+                <!-- Incident Type -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        Type of Incident <span class="text-red-400">*</span>
+                    </label>
+                    <select id="incidentType" class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white focus:outline-none focus:ring-2 focus:ring-white/50">
+                        <option value="text">Text/Message Harassment</option>
+                        <option value="verbal">Verbal Harassment</option>
+                        <option value="physical">Physical Harassment</option>
+                        <option value="cyber">Cyber Harassment</option>
+                        <option value="workplace">Workplace Harassment</option>
+                        <option value="public">Public Harassment</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <!-- Severity Level -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        Severity Level <span class="text-red-400">*</span>
+                    </label>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <label class="flex items-center p-3 rounded-lg bg-white/10 border border-white/30 cursor-pointer hover:bg-white/20">
+                            <input type="radio" name="severity" value="low" class="mr-2">
+                            <span class="text-white">Low</span>
+                        </label>
+                        <label class="flex items-center p-3 rounded-lg bg-white/10 border border-white/30 cursor-pointer hover:bg-white/20">
+                            <input type="radio" name="severity" value="medium" class="mr-2">
+                            <span class="text-white">Medium</span>
+                        </label>
+                        <label class="flex items-center p-3 rounded-lg bg-white/10 border border-white/30 cursor-pointer hover:bg-white/20">
+                            <input type="radio" name="severity" value="high" class="mr-2">
+                            <span class="text-white">High</span>
+                        </label>
+                        <label class="flex items-center p-3 rounded-lg bg-white/10 border border-white/30 cursor-pointer hover:bg-white/20">
+                            <input type="radio" name="severity" value="critical" class="mr-2">
+                            <span class="text-white">Critical</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Location -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        Location <span class="text-red-400">*</span>
+                    </label>
+                    <input type="text" id="location" placeholder="Where did this happen?" 
+                           class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50">
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        Description <span class="text-red-400">*</span>
+                    </label>
+                    <textarea id="description" rows="4" placeholder="Describe what happened..." 
+                              class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50"></textarea>
+                </div>
+
+                <!-- AI Analysis Section -->
+                <div id="aiAnalysis" class="hidden">
+                    <div class="bg-white/10 rounded-lg p-4 border border-white/30">
+                        <h3 class="text-white font-semibold mb-2">
+                            <i class="fas fa-brain mr-2"></i>AI Analysis Results
+                        </h3>
+                        <div id="analysisResults" class="text-white/80"></div>
+                    </div>
+                </div>
+
+                <!-- File Upload -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">Evidence (Optional)</label>
+                    <div class="border-2 border-dashed border-white/30 rounded-lg p-6 text-center" id="fileUploadArea">
+                        <input type="file" id="fileUpload" accept="image/*,.pdf,.doc,.docx,.txt,.mp4,.mov" class="hidden">
+                        <label for="fileUpload" class="cursor-pointer">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-white/60 mb-2"></i>
+                            <p class="text-white/80">Click to upload evidence</p>
+                            <p class="text-white/60 text-sm">Images, documents, videos (max 16MB)</p>
+                        </label>
+                    </div>
+                    <div id="fileInfo" class="mt-2 text-sm text-white/80 hidden">
+                        <i class="fas fa-file mr-1"></i>
+                        <span id="fileName"></span>
+                        <span id="fileSize" class="ml-2"></span>
+                        <button type="button" id="removeFile" class="ml-2 text-red-400 hover:text-red-300">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Emergency Actions -->
+                <div class="bg-red-500/20 rounded-lg p-4 border border-red-500/30">
+                    <h3 class="text-white font-semibold mb-3">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>Emergency Actions
+                    </h3>
+                    <div class="flex flex-wrap gap-3">
+                        <button type="button" onclick="callEmergency('police')" 
+                                class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-semibold">
+                            <i class="fas fa-phone mr-1"></i>Call Police (100)
+                        </button>
+                        <button type="button" onclick="callEmergency('women_helpline')" 
+                                class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-semibold">
+                            <i class="fas fa-phone mr-1"></i>Women Helpline (1091)
+                        </button>
+                        <button type="button" onclick="sendEmergencyAlert()" 
+                                class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-semibold">
+                            <i class="fas fa-bell mr-1"></i>Send Emergency Alert
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="text-center">
+                    <button type="submit" 
+                            class="bg-white text-safety-purple px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-paper-plane mr-2"></i>Submit Report
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let analysisSessionKey = 'report_' + Date.now(); // Unique session key for this report
+        
+        // Auto-analyze text as user types
+        document.getElementById('description').addEventListener('input', function() {
+            const text = this.value;
+            if (text.length > 10) {
+                analyzeText(text);
+            }
+        });
+        
+        // Handle file upload
+        document.getElementById('fileUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // Validate file size (16MB max)
+                const maxSize = 16 * 1024 * 1024; // 16MB
+                if (file.size > maxSize) {
+                    alert('File size too large. Please select a file smaller than 16MB.');
+                    e.target.value = '';
+                    return;
+                }
+                
+                // Validate file type
+                const allowedTypes = ['image/', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/', 'video/'];
+                const isValidType = allowedTypes.some(type => file.type.startsWith(type));
+                
+                if (!isValidType) {
+                    alert('Invalid file type. Please select an image, document, or video file.');
+                    e.target.value = '';
+                    return;
+                }
+                
+                // Show file info
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('fileSize').textContent = `(${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+                document.getElementById('fileInfo').classList.remove('hidden');
+                document.getElementById('fileUploadArea').classList.add('border-green-500', 'bg-green-500/10');
+            }
+        });
+        
+        // Remove file
+        document.getElementById('removeFile').addEventListener('click', function() {
+            document.getElementById('fileUpload').value = '';
+            document.getElementById('fileInfo').classList.add('hidden');
+            document.getElementById('fileUploadArea').classList.remove('border-green-500', 'bg-green-500/10');
+        });
+        
+        function analyzeText(text) {
+            fetch('/api/analyze', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    type: 'text',
+                    content: text,
+                    session_key: analysisSessionKey
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                const analysisDiv = document.getElementById('aiAnalysis');
+                const resultsDiv = document.getElementById('analysisResults');
+                
+                if (data.harassment_detected) {
+                    analysisDiv.classList.remove('hidden');
+                    resultsDiv.innerHTML = `
+                        <div class="mb-2">
+                            <span class="font-semibold">Harassment Detected:</span> 
+                            <span class="text-red-300">Yes</span>
+                        </div>
+                        <div class="mb-2">
+                            <span class="font-semibold">Confidence:</span> 
+                            <span class="text-yellow-300">${Math.round(data.confidence * 100)}%</span>
+                        </div>
+                        <div class="mb-2">
+                            <span class="font-semibold">Severity:</span> 
+                            <span class="text-red-300 capitalize">${data.severity}</span>
+                        </div>
+                        <div>
+                            <span class="font-semibold">Detected Patterns:</span> 
+                            <span class="text-blue-300">${data.patterns.join(', ')}</span>
+                        </div>
+                    `;
+                } else {
+                    analysisDiv.classList.add('hidden');
+                }
+            });
+        }
+        
+        function callEmergency(type) {
+            const contacts = {
+                'police': '100',
+                'women_helpline': '1091',
+                'domestic_violence': '181',
+                'cyber_crime': '1930'
+            };
+            
+            const number = contacts[type];
+            if (number) {
+                window.open(`tel:${number}`);
+            }
+        }
+        
+        function sendEmergencyAlert() {
+            const location = document.getElementById('location').value || 'Unknown';
+            const description = document.getElementById('description').value || 'Emergency situation';
+            
+            fetch('/api/send-alert', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    type: 'emergency',
+                    message: description,
+                    location: location
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert('Emergency alert sent! Help is on the way.');
+            });
+        }
+        
+        // Handle form submission
+        document.getElementById('reportForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Client-side validation
+            const incidentType = document.getElementById('incidentType').value;
+            const severity = document.querySelector('input[name="severity"]:checked')?.value;
+            const location = document.getElementById('location').value.trim();
+            const description = document.getElementById('description').value.trim();
+            
+            // Check if all required fields are filled
+            if (!incidentType || !severity || !location || !description) {
+                alert('Please fill in all required fields:\n- Incident Type\n- Severity Level\n- Location\n- Description');
+                return;
+            }
+            
+            // Check minimum description length
+            if (description.length < 10) {
+                alert('Please provide a more detailed description (at least 10 characters).');
+                return;
+            }
+            
+            // Create FormData object for file upload
+            const formData = new FormData();
+            formData.append('type', incidentType);
+            formData.append('severity', severity);
+            formData.append('location', location);
+            formData.append('description', description);
+            // Remove user_id from form data as it's handled by session
+            
+            // Add file if selected
+            const fileInput = document.getElementById('fileUpload');
+            if (fileInput.files.length > 0) {
+                formData.append('fileUpload', fileInput.files[0]);
+            }
+            
+            // Show loading state
+            const submitButton = document.querySelector('button[type="submit"]');
+            const originalText = submitButton.innerHTML;
+            submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Submitting...';
+            submitButton.disabled = true;
+            
+            fetch('/api/submit-report', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert(`Report submitted successfully!\nIncident ID: ${data.incident_id}\nYour safety is our priority.`);
+                    
+                    // Redirect to dashboard after successful submission
+                    window.location.href = '/dashboard';
+                } else {
+                    alert(`Error: ${data.message}`);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error submitting report. Please try again.');
+            })
+            .finally(() => {
+                // Reset button state
+                submitButton.innerHTML = originalText;
+                submitButton.disabled = false;
+            });
+        });
+        
+        // Listen for emergency alerts
+        socket.on('emergency_alert', function(data) {
+            alert(`EMERGENCY ALERT: ${data.message}`);
+        });
+    </script>
+    
+    <script>
+        // Mobile menu toggle
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+    </script>
+</body>
+</html>

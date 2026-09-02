@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Safety Squad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'safety-pink': '#FF6B9D',
+                        'safety-purple': '#8B5CF6',
+                        'safety-blue': '#3B82F6'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-safety-pink via-safety-purple to-safety-blue min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white/10 backdrop-blur-md border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-shield-alt text-white text-xl sm:text-2xl mr-2 sm:mr-3"></i>
+                    <h1 class="text-white text-lg sm:text-xl font-bold">Safety Squad</h1>
+                </div>
+                <!-- Desktop Navigation -->
+                <div class="hidden md:flex space-x-4">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/register" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Register</a>
+                </div>
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-button" class="md:hidden text-white hover:text-gray-200">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+            <!-- Mobile Navigation Menu -->
+            <div id="mobile-menu" class="hidden md:hidden pb-4">
+                <div class="flex flex-col space-y-2">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/register" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Register</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="bg-white/10 backdrop-blur-md rounded-xl p-8 border border-white/20">
+            <h1 class="text-3xl font-bold text-white mb-8 text-center">
+                <i class="fas fa-sign-in-alt mr-3"></i>Login to Safety Squad
+            </h1>
+            <p class="text-white/80 text-center mb-8">
+                Access your safety dashboard and report incidents securely.
+            </p>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-4 p-3 rounded-lg {% if category == 'error' %}bg-red-500/20 border border-red-500/30 text-red-300{% elif category == 'success' %}bg-green-500/20 border border-green-500/30 text-green-300{% else %}bg-blue-500/20 border border-blue-500/30 text-blue-300{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Login Form -->
+            <form method="POST" class="space-y-6">
+                <!-- Mobile Number -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        <i class="fas fa-phone mr-2"></i>Mobile Number
+                    </label>
+                    <input type="tel" name="mobile" placeholder="Enter your mobile number" required
+                           class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50">
+                </div>
+
+                <!-- Password -->
+                <div>
+                    <label class="block text-white font-semibold mb-2">
+                        <i class="fas fa-lock mr-2"></i>Password
+                    </label>
+                    <input type="password" name="password" placeholder="Enter your password" required
+                           class="w-full p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50">
+                </div>
+
+                <!-- Submit Button -->
+                <div class="text-center">
+                    <button type="submit" 
+                            class="bg-white text-safety-purple px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors w-full">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </button>
+                </div>
+            </form>
+
+            <!-- Register Link -->
+            <div class="text-center mt-6">
+                <p class="text-white/80">Don't have an account?</p>
+                <a href="/register" class="text-white hover:text-gray-200 font-semibold">
+                    <i class="fas fa-user-plus mr-1"></i>Register Now
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mobile number formatting
+        document.querySelector('input[name="mobile"]').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, ''); // Remove non-digits
+            if (value.length > 15) {
+                value = value.substring(0, 15);
+            }
+            e.target.value = value;
+        });
+    </script>
+    
+    <script>
+        // Mobile menu toggle
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+    </script>
+</body>
+</html>

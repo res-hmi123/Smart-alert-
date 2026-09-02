@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Safety Squad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'safety-pink': '#FF6B9D',
+                        'safety-purple': '#8B5CF6',
+                        'safety-blue': '#3B82F6'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-safety-pink via-safety-purple to-safety-blue min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white/10 backdrop-blur-md border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-shield-alt text-white text-xl sm:text-2xl mr-2 sm:mr-3"></i>
+                    <h1 class="text-white text-lg sm:text-xl font-bold">Safety Squad</h1>
+                </div>
+                <!-- Desktop Navigation -->
+                <div class="hidden lg:flex space-x-4">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/dashboard" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">Dashboard</a>
+                    <a href="/incidents" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-list mr-1"></i>Incidents
+                    </a>
+                    <a href="/report" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Report</a>
+                    <a href="/camera" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-video mr-1"></i>Camera
+                    </a>
+                    <a href="/emergency" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md font-semibold">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>Emergency
+                    </a>
+                    <a href="/logout" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                    </a>
+                </div>
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-button" class="lg:hidden text-white hover:text-gray-200">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+            <!-- Mobile Navigation Menu -->
+            <div id="mobile-menu" class="hidden lg:hidden pb-4">
+                <div class="flex flex-col space-y-2">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/dashboard" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">Dashboard</a>
+                    <a href="/incidents" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-list mr-1"></i>Incidents
+                    </a>
+                    <a href="/report" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Report</a>
+                    <a href="/camera" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-video mr-1"></i>Camera
+                    </a>
+                    <a href="/emergency" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md font-semibold">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>Emergency
+                    </a>
+                    <a href="/logout" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-white mb-2">
+                <i class="fas fa-chart-line mr-3"></i>Safety Analytics Dashboard
+            </h1>
+            <p class="text-white/80">Real-time monitoring and analysis of harassment incidents</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="flex items-center">
+                    <div class="p-3 bg-red-500/20 rounded-lg">
+                        <i class="fas fa-exclamation-triangle text-red-400 text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-white/60 text-sm">Total Incidents</p>
+                        <p class="text-white text-2xl font-bold" id="totalIncidents">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="flex items-center">
+                    <div class="p-3 bg-yellow-500/20 rounded-lg">
+                        <i class="fas fa-clock text-yellow-400 text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-white/60 text-sm">Avg Response Time</p>
+                        <p class="text-white text-2xl font-bold" id="avgResponseTime">0 min</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="flex items-center">
+                    <div class="p-3 bg-green-500/20 rounded-lg">
+                        <i class="fas fa-shield-alt text-green-400 text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-white/60 text-sm">Lives Protected</p>
+                        <p class="text-white text-2xl font-bold" id="livesProtected">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="flex items-center">
+                    <div class="p-3 bg-blue-500/20 rounded-lg">
+                        <i class="fas fa-bell text-blue-400 text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-white/60 text-sm">Active Alerts</p>
+                        <p class="text-white text-2xl font-bold" id="activeAlerts">0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid lg:grid-cols-2 gap-8 mb-8">
+            <!-- Incident Types Chart -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <h3 class="text-white text-xl font-semibold mb-4">
+                    <i class="fas fa-chart-pie mr-2"></i>Incident Types Distribution
+                </h3>
+                <canvas id="incidentTypesChart" width="400" height="200"></canvas>
+            </div>
+
+            <!-- Severity Levels Chart -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <h3 class="text-white text-xl font-semibold mb-4">
+                    <i class="fas fa-chart-bar mr-2"></i>Severity Levels
+                </h3>
+                <canvas id="severityChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- Recent Incidents -->
+        <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 mb-8">
+            <h3 class="text-white text-xl font-semibold mb-4">
+                <i class="fas fa-list mr-2"></i>Recent Incidents
+            </h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-white">
+                    <thead>
+                        <tr class="border-b border-white/20">
+                            <th class="text-left py-3 px-4">Time</th>
+                            <th class="text-left py-3 px-4">Type</th>
+                            <th class="text-left py-3 px-4">Severity</th>
+                            <th class="text-left py-3 px-4">Location</th>
+                            <th class="text-left py-3 px-4">User</th>
+                            <th class="text-left py-3 px-4">Files</th>
+                            <th class="text-left py-3 px-4">Status</th>
+                            <th class="text-left py-3 px-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incidentsTable">
+                        <tr>
+                            <td colspan="8" class="text-center py-8 text-white/60">No incidents reported yet</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Safety Tips -->
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- Safety Tips -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <h3 class="text-white text-xl font-semibold mb-4">
+                    <i class="fas fa-lightbulb mr-2"></i>Safety Tips
+                </h3>
+                <div class="space-y-3">
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-400 mt-1 mr-3"></i>
+                        <p class="text-white/80 text-sm">Always share your location with trusted contacts</p>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-400 mt-1 mr-3"></i>
+                        <p class="text-white/80 text-sm">Trust your instincts - if something feels wrong, it probably is</p>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-400 mt-1 mr-3"></i>
+                        <p class="text-white/80 text-sm">Keep emergency numbers saved in your phone</p>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-400 mt-1 mr-3"></i>
+                        <p class="text-white/80 text-sm">Document incidents with photos/videos when safe</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Emergency Contacts -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <h3 class="text-white text-xl font-semibold mb-4">
+                    <i class="fas fa-phone mr-2"></i>Emergency Contacts
+                </h3>
+                <div class="space-y-3">
+                    <button onclick="callEmergency('police')" class="w-full bg-red-500 hover:bg-red-600 text-white p-3 rounded-lg text-left flex items-center">
+                        <i class="fas fa-phone mr-3"></i>
+                        <div>
+                            <div class="font-semibold">Police Emergency</div>
+                            <div class="text-sm opacity-80">100</div>
+                        </div>
+                    </button>
+                    <button onclick="callEmergency('women_helpline')" class="w-full bg-red-500 hover:bg-red-600 text-white p-3 rounded-lg text-left flex items-center">
+                        <i class="fas fa-phone mr-3"></i>
+                        <div>
+                            <div class="font-semibold">Women Helpline</div>
+                            <div class="text-sm opacity-80">1091</div>
+                        </div>
+                    </button>
+                    <button onclick="callEmergency('domestic_violence')" class="w-full bg-red-500 hover:bg-red-600 text-white p-3 rounded-lg text-left flex items-center">
+                        <i class="fas fa-phone mr-3"></i>
+                        <div>
+                            <div class="font-semibold">Domestic Violence</div>
+                            <div class="text-sm opacity-80">181</div>
+                        </div>
+                    </button>
+                    <button onclick="callEmergency('cyber_crime')" class="w-full bg-red-500 hover:bg-red-600 text-white p-3 rounded-lg text-left flex items-center">
+                        <i class="fas fa-phone mr-3"></i>
+                        <div>
+                            <div class="font-semibold">Cyber Crime</div>
+                            <div class="text-sm opacity-80">1930</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incident Details Modal -->
+    <div id="incidentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-xl">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-gray-900">
+                        <i class="fas fa-file-alt mr-2"></i>Incident Details
+                    </h3>
+                    <button onclick="closeIncidentModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div id="incidentDetails" class="space-y-4">
+                    <!-- Content will be loaded here -->
+                </div>
+            </div>
+            <div class="sticky bottom-0 bg-gray-50 border-t border-gray-200 px-6 py-4 rounded-b-xl">
+                <div class="flex justify-end space-x-3">
+                    <button onclick="closeIncidentModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800">
+                        Close
+                    </button>
+                    <button id="modalStatusButton" onclick="toggleModalIncidentStatus()" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg">
+                        <i class="fas fa-check mr-1"></i>Mark Solved
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        
+        // Initialize charts
+        const incidentTypesCtx = document.getElementById('incidentTypesChart').getContext('2d');
+        const severityCtx = document.getElementById('severityChart').getContext('2d');
+        
+        const incidentTypesChart = new Chart(incidentTypesCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Text', 'Verbal', 'Physical', 'Cyber', 'Workplace', 'Public', 'Other'],
+                datasets: [{
+                    data: [0, 0, 0, 0, 0, 0, 0],
+                    backgroundColor: [
+                        '#FF6B9D',
+                        '#8B5CF6',
+                        '#3B82F6',
+                        '#10B981',
+                        '#F59E0B',
+                        '#EF4444',
+                        '#6B7280'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: 'white'
+                        }
+                    }
+                }
+            }
+        });
+        
+        const severityChart = new Chart(severityCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Low', 'Medium', 'High', 'Critical'],
+                datasets: [{
+                    label: 'Incidents',
+                    data: [0, 0, 0, 0],
+                    backgroundColor: [
+                        '#10B981',
+                        '#F59E0B',
+                        '#EF4444',
+                        '#7C2D12'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: 'white'
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        ticks: {
+                            color: 'white'
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: 'white'
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        }
+                    }
+                }
+            }
+        });
+        
+        function callEmergency(type) {
+            const contacts = {
+                'police': '100',
+                'women_helpline': '1091',
+                'domestic_violence': '181',
+                'cyber_crime': '1930'
+            };
+            
+            const number = contacts[type];
+            if (number) {
+                window.open(`tel:${number}`);
+            }
+        }
+        
+        function formatDate(dateString) {
+            try {
+                const date = new Date(dateString);
+                if (isNaN(date.getTime())) {
+                    return 'Invalid Date';
+                }
+                return date.toLocaleString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (error) {
+                return 'Invalid Date';
+            }
+        }
+        
+        function toggleIncidentStatus(incidentId, currentStatus) {
+            const newStatus = currentStatus === 'solved' ? 'reported' : 'solved';
+            
+            fetch('/api/update-incident-status', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    incident_id: incidentId,
+                    status: newStatus
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    showAlert('Status Updated', `Incident ${incidentId} status changed to ${newStatus}`, 'success');
+                    updateIncidents(); // Refresh the table
+                } else {
+                    showAlert('Error', data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('Error', 'Failed to update incident status', 'error');
+            });
+        }
+        
+        function updateIncidents() {
+            fetch('/api/incidents')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('totalIncidents').textContent = data.length;
+                    document.getElementById('activeAlerts').textContent = data.filter(i => i.status === 'active').length;
+                    
+                    // Calculate average response time (simplified calculation)
+                    const avgResponseTime = calculateAvgResponseTime(data);
+                    document.getElementById('avgResponseTime').textContent = avgResponseTime;
+                    
+                    // Calculate lives protected (users who reported incidents)
+                    const uniqueUsers = new Set(data.map(i => i.user_id)).size;
+                    document.getElementById('livesProtected').textContent = uniqueUsers;
+                    
+                    // Update charts with real data
+                    updateCharts(data);
+                    
+                    const tableBody = document.getElementById('incidentsTable');
+                    if (data.length === 0) {
+                        tableBody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-white/60">No incidents reported yet</td></tr>';
+                    } else {
+                        tableBody.innerHTML = data.slice(-10).reverse().map(incident => `
+                            <tr class="border-b border-white/10">
+                                <td class="py-3 px-4">${formatDate(incident.created_at)}</td>
+                                <td class="py-3 px-4 capitalize">${incident.type}</td>
+                                <td class="py-3 px-4">
+                                    <span class="px-2 py-1 rounded text-xs font-semibold ${
+                                        incident.severity === 'critical' ? 'bg-red-500' :
+                                        incident.severity === 'high' ? 'bg-orange-500' :
+                                        incident.severity === 'medium' ? 'bg-yellow-500' : 'bg-green-500'
+                                    }">${incident.severity}</span>
+                                </td>
+                                <td class="py-3 px-4">${incident.location || 'Unknown'}</td>
+                                <td class="py-3 px-4">
+                                    ${incident.user_name ? 
+                                        `<span class="text-blue-400"><i class="fas fa-user mr-1"></i>${incident.user_name}</span>` : 
+                                        '<span class="text-gray-400">Anonymous</span>'
+                                    }
+                                </td>
+                                <td class="py-3 px-4">
+                                    ${incident.files && incident.files.length > 0 ? 
+                                        `<span class="text-green-400"><i class="fas fa-paperclip mr-1"></i>${incident.files.length}</span>` : 
+                                        '<span class="text-gray-400">None</span>'
+                                    }
+                                </td>
+                                <td class="py-3 px-4">
+                                    <span class="px-2 py-1 rounded text-xs font-semibold ${
+                                        incident.status === 'active' ? 'bg-red-500' : 
+                                        incident.status === 'detected' ? 'bg-yellow-500' : 
+                                        incident.status === 'solved' ? 'bg-green-500' : 'bg-gray-500'
+                                    }">${incident.status}</span>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <div class="flex space-x-2">
+                                        <button class="text-blue-400 hover:text-blue-300 text-sm" onclick="viewIncidentDetails(${incident.id})">
+                                            <i class="fas fa-eye mr-1"></i>View
+                                        </button>
+                                        <button class="text-green-400 hover:text-green-300 text-sm" onclick="toggleIncidentStatus(${incident.id}, '${incident.status}')">
+                                            <i class="fas fa-${incident.status === 'solved' ? 'undo' : 'check'} mr-1"></i>
+                                            ${incident.status === 'solved' ? 'Reopen' : 'Mark Solved'}
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('');
+                    }
+                });
+        }
+        
+        function calculateAvgResponseTime(incidents) {
+            if (incidents.length === 0) return '0 min';
+            
+            // For demo purposes, calculate based on incident status
+            // In a real system, you'd track actual response times
+            const responseTimes = incidents.map(incident => {
+                const created = new Date(incident.created_at);
+                const now = new Date();
+                const diffMinutes = Math.floor((now - created) / (1000 * 60));
+                
+                // Simulate response time based on status
+                if (incident.status === 'solved') {
+                    return Math.min(diffMinutes, 30); // Solved within 30 minutes
+                } else if (incident.status === 'active') {
+                    return Math.min(diffMinutes, 60); // Active incidents
+                } else {
+                    return Math.min(diffMinutes, 45); // Other statuses
+                }
+            });
+            
+            const avgMinutes = responseTimes.reduce((sum, time) => sum + time, 0) / responseTimes.length;
+            return `${avgMinutes.toFixed(1)} min`;
+        }
+        
+        function updateCharts(incidents) {
+            // Count incident types
+            const typeCounts = {
+                'text': 0,
+                'verbal': 0,
+                'physical': 0,
+                'cyber': 0,
+                'workplace': 0,
+                'public': 0,
+                'other': 0
+            };
+            
+            // Count severity levels
+            const severityCounts = {
+                'low': 0,
+                'medium': 0,
+                'high': 0,
+                'critical': 0
+            };
+            
+            // Count incidents by type and severity
+            incidents.forEach(incident => {
+                const type = incident.type.toLowerCase();
+                const severity = incident.severity.toLowerCase();
+                
+                if (typeCounts.hasOwnProperty(type)) {
+                    typeCounts[type]++;
+                } else {
+                    typeCounts['other']++;
+                }
+                
+                if (severityCounts.hasOwnProperty(severity)) {
+                    severityCounts[severity]++;
+                }
+            });
+            
+            // Update incident types chart
+            incidentTypesChart.data.datasets[0].data = [
+                typeCounts.text,
+                typeCounts.verbal,
+                typeCounts.physical,
+                typeCounts.cyber,
+                typeCounts.workplace,
+                typeCounts.public,
+                typeCounts.other
+            ];
+            incidentTypesChart.update();
+            
+            // Update severity chart
+            severityChart.data.datasets[0].data = [
+                severityCounts.low,
+                severityCounts.medium,
+                severityCounts.high,
+                severityCounts.critical
+            ];
+            severityChart.update();
+        }
+        
+        // Listen for real-time updates
+        socket.on('harassment_alert', function(data) {
+            updateIncidents();
+            showAlert('New Incident Reported', `Severity: ${data.incident.severity}`, 'warning');
+        });
+        
+        socket.on('emergency_alert', function(data) {
+            updateIncidents();
+            showAlert('EMERGENCY ALERT', data.message, 'error');
+        });
+        
+        function showAlert(title, message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+                type === 'error' ? 'bg-red-500' : 
+                type === 'success' ? 'bg-green-500' : 'bg-yellow-500'
+            } text-white`;
+            alertDiv.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : type === 'success' ? 'check-circle' : 'exclamation-triangle'} mr-2"></i>
+                    <div>
+                        <div class="font-semibold">${title}</div>
+                        <div class="text-sm">${message}</div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+        
+        let currentIncident = null;
+        
+        function viewIncidentDetails(incidentId) {
+            fetch('/api/incidents')
+                .then(response => response.json())
+                .then(data => {
+                    const incident = data.find(i => i.id === incidentId);
+                    if (incident) {
+                        currentIncident = incident;
+                        showIncidentModal(incident);
+                    }
+                });
+        }
+        
+        function showIncidentModal(incident) {
+            const modal = document.getElementById('incidentModal');
+            const detailsDiv = document.getElementById('incidentDetails');
+            const statusButton = document.getElementById('modalStatusButton');
+            
+            // Update status button
+            if (incident.status === 'solved') {
+                statusButton.innerHTML = '<i class="fas fa-undo mr-1"></i>Reopen';
+                statusButton.className = 'px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg';
+            } else {
+                statusButton.innerHTML = '<i class="fas fa-check mr-1"></i>Mark Solved';
+                statusButton.className = 'px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg';
+            }
+            
+            // Build incident details HTML
+            let detailsHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Basic Information -->
+                    <div class="space-y-4">
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h4 class="font-semibold text-gray-900 mb-3 flex items-center">
+                                <i class="fas fa-info-circle mr-2 text-blue-500"></i>Basic Information
+                            </h4>
+                            <div class="space-y-2">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Incident ID:</span>
+                                    <span class="font-medium">#${incident.id}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Type:</span>
+                                    <span class="font-medium capitalize">${incident.type}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Severity:</span>
+                                    <span class="px-2 py-1 rounded text-xs font-semibold ${
+                                        incident.severity === 'critical' ? 'bg-red-100 text-red-800' :
+                                        incident.severity === 'high' ? 'bg-orange-100 text-orange-800' :
+                                        incident.severity === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'
+                                    }">${incident.severity}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Status:</span>
+                                    <span class="px-2 py-1 rounded text-xs font-semibold ${
+                                        incident.status === 'active' ? 'bg-red-100 text-red-800' : 
+                                        incident.status === 'detected' ? 'bg-yellow-100 text-yellow-800' : 
+                                        incident.status === 'solved' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                    }">${incident.status}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Location:</span>
+                                    <span class="font-medium">${incident.location || 'Unknown'}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Reported:</span>
+                                    <span class="font-medium">${formatDate(incident.created_at)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- User Information -->
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h4 class="font-semibold text-gray-900 mb-3 flex items-center">
+                                <i class="fas fa-user mr-2 text-green-500"></i>Reporter Information
+                            </h4>
+                            <div class="space-y-2">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Name:</span>
+                                    <span class="font-medium">${incident.user_name || 'Anonymous'}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">User ID:</span>
+                                    <span class="font-medium">${incident.user_id || 'N/A'}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Information -->
+                    <div class="space-y-4">
+                        ${incident.description ? `
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h4 class="font-semibold text-gray-900 mb-3 flex items-center">
+                                <i class="fas fa-file-text mr-2 text-purple-500"></i>Description
+                            </h4>
+                            <p class="text-gray-700 leading-relaxed">${incident.description}</p>
+                        </div>
+                        ` : ''}
+                        
+                        ${incident.files && incident.files.length > 0 ? `
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h4 class="font-semibold text-gray-900 mb-3 flex items-center">
+                                <i class="fas fa-paperclip mr-2 text-indigo-500"></i>Attachments
+                            </h4>
+                            <div class="space-y-2">
+                                ${incident.files.map(file => `
+                                    <div class="flex items-center justify-between p-2 bg-white rounded border">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-file mr-2 text-gray-500"></i>
+                                            <span class="text-sm font-medium">${file.original_name}</span>
+                                        </div>
+                                        <span class="text-xs text-gray-500">${(file.file_size / 1024 / 1024).toFixed(2)} MB</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        ${incident.analysis ? `
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h4 class="font-semibold text-gray-900 mb-3 flex items-center">
+                                <i class="fas fa-brain mr-2 text-pink-500"></i>AI Analysis
+                            </h4>
+                            <div class="space-y-2">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Harassment Detected:</span>
+                                    <span class="px-2 py-1 rounded text-xs font-semibold ${
+                                        incident.analysis.harassment_detected ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
+                                    }">${incident.analysis.harassment_detected ? 'Yes' : 'No'}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Confidence:</span>
+                                    <span class="font-medium">${Math.round((incident.analysis.confidence || 0) * 100)}%</span>
+                                </div>
+                                ${incident.analysis.patterns && incident.analysis.patterns.length > 0 ? `
+                                <div>
+                                    <span class="text-gray-600 block mb-1">Detected Patterns:</span>
+                                    <div class="flex flex-wrap gap-1">
+                                        ${incident.analysis.patterns.map(pattern => `
+                                            <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded">${pattern}</span>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            
+            detailsDiv.innerHTML = detailsHTML;
+            modal.classList.remove('hidden');
+        }
+        
+        function closeIncidentModal() {
+            document.getElementById('incidentModal').classList.add('hidden');
+            currentIncident = null;
+        }
+        
+        function toggleModalIncidentStatus() {
+            if (currentIncident) {
+                toggleIncidentStatus(currentIncident.id, currentIncident.status);
+                closeIncidentModal();
+            }
+        }
+        
+        // Close modal when clicking outside
+        document.getElementById('incidentModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeIncidentModal();
+            }
+        });
+        
+        // Initial load and periodic updates
+        updateIncidents();
+        setInterval(updateIncidents, 10000); // Update every 10 seconds
+    </script>
+    
+    <script>
+        // Mobile menu toggle
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Detection - Safety Squad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'safety-pink': '#FF6B9D',
+                        'safety-purple': '#8B5CF6',
+                        'safety-blue': '#3B82F6'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-safety-pink via-safety-purple to-safety-blue min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white/10 backdrop-blur-md border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-shield-alt text-white text-xl sm:text-2xl mr-2 sm:mr-3"></i>
+                    <h1 class="text-white text-lg sm:text-xl font-bold">Safety Squad</h1>
+                </div>
+                <!-- Desktop Navigation -->
+                <div class="hidden lg:flex space-x-4">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/dashboard" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Dashboard</a>
+                    <a href="/incidents" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-list mr-1"></i>Incidents
+                    </a>
+                    <a href="/report" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Report</a>
+                    <a href="/camera" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">
+                        <i class="fas fa-video mr-1"></i>Camera
+                    </a>
+                    <a href="/emergency" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md font-semibold">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>Emergency
+                    </a>
+                    <a href="/logout" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                    </a>
+                </div>
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-button" class="lg:hidden text-white hover:text-gray-200">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+            <!-- Mobile Navigation Menu -->
+            <div id="mobile-menu" class="hidden lg:hidden pb-4">
+                <div class="flex flex-col space-y-2">
+                    <a href="/" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Home</a>
+                    <a href="/dashboard" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Dashboard</a>
+                    <a href="/incidents" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-list mr-1"></i>Incidents
+                    </a>
+                    <a href="/report" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">Report</a>
+                    <a href="/camera" class="text-white hover:text-gray-200 px-3 py-2 rounded-md bg-white/20 rounded-md">
+                        <i class="fas fa-video mr-1"></i>Camera
+                    </a>
+                    <a href="/emergency" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md font-semibold">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>Emergency
+                    </a>
+                    <a href="/logout" class="text-white hover:text-gray-200 px-3 py-2 rounded-md">
+                        <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-white mb-4">
+                <i class="fas fa-video mr-3"></i>Camera-Based Harassment Detection
+            </h1>
+            <p class="text-white/80">Real-time AI analysis of visual harassment scenarios using computer vision</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Camera Feed -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <h2 class="text-xl font-semibold text-white mb-4">
+                    <i class="fas fa-camera mr-2"></i>Live Camera Feed
+                </h2>
+                
+                <!-- Video Container -->
+                <div class="relative bg-black rounded-lg overflow-hidden mb-4">
+                    <video id="videoElement" class="w-full h-64 object-cover" autoplay muted playsinline></video>
+                    <canvas id="overlayCanvas" class="absolute top-0 left-0 w-full h-full pointer-events-none"></canvas>
+                    
+                    <!-- Status Overlay -->
+                    <div id="statusOverlay" class="absolute top-2 left-2 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
+                        <i class="fas fa-circle text-xs mr-1"></i>Safe
+                    </div>
+                    
+                    <!-- Detection Overlay -->
+                    <div id="detectionOverlay" class="absolute bottom-2 left-2 right-2 bg-black/70 text-white p-2 rounded hidden">
+                        <div class="text-sm">
+                            <div id="detectionInfo"></div>
+                        </div>
+                    </div>
+                </div>
+
+                 <!-- Camera Controls -->
+                 <div class="flex gap-3 mb-4">
+                     <button id="startCamera" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg font-semibold flex-1">
+                         <i class="fas fa-play mr-2"></i>Start Camera
+                     </button>
+                     <button id="stopCamera" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-semibold flex-1" disabled>
+                         <i class="fas fa-stop mr-2"></i>Stop Camera
+                     </button>
+                     <button id="captureImage" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold flex-1" disabled>
+                         <i class="fas fa-camera mr-2"></i>Capture
+                     </button>
+                 </div>
+                 
+                 <!-- Calibration Controls -->
+                 <div class="flex gap-3 mb-4">
+                     <button id="calibrateButton" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg font-semibold flex-1" disabled>
+                         <i class="fas fa-cog mr-2"></i>Calibrate Baseline
+                     </button>
+                     <button id="resetCalibration" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-semibold flex-1" disabled>
+                         <i class="fas fa-undo mr-2"></i>Reset Calibration
+                     </button>
+                 </div>
+                
+                <!-- Demo Mode -->
+                <div id="demoMode" class="bg-blue-500/20 border border-blue-500/30 rounded-lg p-4 mb-4 hidden">
+                    <h3 class="text-white font-semibold mb-2">
+                        <i class="fas fa-play-circle mr-2"></i>Demo Mode
+                    </h3>
+                    <p class="text-white/80 text-sm mb-3">Camera not available? Try our demo mode to see how the AI analysis works.</p>
+                    <button id="startDemo" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold">
+                        <i class="fas fa-play mr-2"></i>Start Demo
+                    </button>
+                </div>
+
+                 <!-- Detection Settings -->
+                 <div class="bg-white/5 rounded-lg p-4">
+                     <h3 class="text-white font-semibold mb-3">Detection Settings</h3>
+                     <div class="space-y-3">
+                         <label class="flex items-center text-white">
+                             <input type="checkbox" id="poseDetection" checked class="mr-2">
+                             Pose & Gesture Analysis
+                         </label>
+                         <label class="flex items-center text-white">
+                             <input type="checkbox" id="faceDetection" checked class="mr-2">
+                             Facial Expression Analysis
+                         </label>
+                         <label class="flex items-center text-white">
+                             <input type="checkbox" id="behaviorAnalysis" checked class="mr-2">
+                             Behavioral Pattern Detection
+                         </label>
+                         <label class="flex items-center text-white">
+                             <input type="checkbox" id="realTimeAlert" checked class="mr-2">
+                             Real-time Alerts
+                         </label>
+                         <label class="flex items-center text-white">
+                             <input type="checkbox" id="debugMode" class="mr-2">
+                             Debug Mode
+                         </label>
+                     </div>
+                 </div>
+                 
+                 <!-- Debug Info -->
+                 <div id="debugInfo" class="bg-gray-800/50 rounded-lg p-4 hidden">
+                     <h3 class="text-white font-semibold mb-2">Debug Information</h3>
+                     <div class="text-xs text-gray-300 space-y-1">
+                         <div>Calibrated: <span id="debugCalibrated">No</span></div>
+                         <div>Facial Expressions: <span id="debugFacial">None</span></div>
+                         <div>Body Language: <span id="debugBody">None</span></div>
+                         <div>Harassment Indicators: <span id="debugIndicators">None</span></div>
+                         <div>Raw Values: <span id="debugRaw">None</span></div>
+                         <div>Landmark Count: <span id="debugLandmarks">0</span></div>
+                         <div>Face Detected: <span id="debugFaceDetected">No</span></div>
+                         <div>Mouth Openness: <span id="debugMouthOpenness">0.000</span></div>
+                         <div>Eye Wideness: <span id="debugEyeWideness">0.000</span></div>
+                     </div>
+                     <button id="testFacialDetection" class="mt-2 bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-xs">
+                         Test Facial Detection
+                     </button>
+                 </div>
+            </div>
+
+            <!-- Analysis Results -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <h2 class="text-xl font-semibold text-white mb-4">
+                    <i class="fas fa-brain mr-2"></i>AI Analysis Results
+                </h2>
+
+                <!-- Live Analysis -->
+                <div id="liveAnalysis" class="space-y-4">
+                    <!-- Harassment Detection -->
+                    <div class="bg-white/5 rounded-lg p-4">
+                        <h3 class="text-white font-semibold mb-2">Harassment Detection</h3>
+                        <div class="flex items-center justify-between">
+                            <span class="text-white/80">Status:</span>
+                            <span id="harassmentStatus" class="text-green-400 font-semibold">No Threat Detected</span>
+                        </div>
+                        <div class="flex items-center justify-between mt-1">
+                            <span class="text-white/80">Confidence:</span>
+                            <span id="confidenceLevel" class="text-white font-semibold">0%</span>
+                        </div>
+                        <div class="mt-2">
+                            <div class="bg-white/10 rounded-full h-2">
+                                <div id="confidenceBar" class="bg-green-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detected Behaviors -->
+                    <div class="bg-white/5 rounded-lg p-4">
+                        <h3 class="text-white font-semibold mb-2">Detected Behaviors</h3>
+                        <div id="behaviorsList" class="text-white/80 text-sm">
+                            No behaviors detected
+                        </div>
+                    </div>
+
+                    <!-- People Detection -->
+                    <div class="bg-white/5 rounded-lg p-4">
+                        <h3 class="text-white font-semibold mb-2">People Detection</h3>
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                                <span class="text-gray-400">People Count:</span>
+                                <span id="peopleCount" class="text-gray-400 ml-2">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Individual Person Analysis -->
+                    <div class="bg-white/5 rounded-lg p-4">
+                        <h3 class="text-white font-semibold mb-2">Individual Analysis</h3>
+                        <div id="individualPersonAnalysis">
+                            <p class="text-gray-500 text-sm">No people detected</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Body Language Analysis -->
+                    <div class="bg-white/5 rounded-lg p-4">
+                        <h3 class="text-white font-semibold mb-2">Body Language Analysis</h3>
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-white/80">Pose Detected:</span>
+                                <span id="poseStatus" class="text-gray-400">No</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-white/80">Face Detected:</span>
+                                <span id="faceStatus" class="text-gray-400">No</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-white/80">Aggressive Gestures:</span>
+                                <span id="aggressiveGestures" class="text-green-400">None</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-white/80">Distress Signs:</span>
+                                <span id="distressSigns" class="text-green-400">None</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Emergency Actions -->
+                    <div id="emergencyActions" class="bg-red-500/20 rounded-lg p-4 border border-red-500/30 hidden">
+                        <h3 class="text-white font-semibold mb-3">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>Harassment Detected!
+                        </h3>
+                        <div class="space-y-2">
+                            <button onclick="sendEmergencyAlert()" class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-semibold">
+                                <i class="fas fa-bell mr-2"></i>Send Emergency Alert
+                            </button>
+                            <button onclick="callEmergency('police')" class="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold">
+                                <i class="fas fa-phone mr-2"></i>Call Police (100)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detection Scenarios -->
+        <div class="mt-8 bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+            <h2 class="text-xl font-semibold text-white mb-4">
+                <i class="fas fa-list mr-2"></i>Harassment Scenarios Detected
+            </h2>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="bg-white/5 rounded-lg p-4">
+                    <h3 class="text-white font-semibold mb-2">
+                        <i class="fas fa-hand-paper text-red-400 mr-2"></i>Aggressive Gestures
+                    </h3>
+                    <ul class="text-white/80 text-sm space-y-1">
+                        <li>• Raised arms/fists</li>
+                        <li>• Pointing aggressively</li>
+                        <li>• Threatening poses</li>
+                        <li>• Blocking movements</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white/5 rounded-lg p-4">
+                    <h3 class="text-white font-semibold mb-2">
+                        <i class="fas fa-eye text-yellow-400 mr-2"></i>Facial Distress
+                    </h3>
+                    <ul class="text-white/80 text-sm space-y-1">
+                        <li>• Fear expressions</li>
+                        <li>• Wide eyes/open mouth</li>
+                        <li>• Turning away</li>
+                        <li>• Panic indicators</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white/5 rounded-lg p-4">
+                    <h3 class="text-white font-semibold mb-2">
+                        <i class="fas fa-running text-orange-400 mr-2"></i>Behavioral Patterns
+                    </h3>
+                    <ul class="text-white/80 text-sm space-y-1">
+                        <li>• Invasion of space</li>
+                        <li>• Following behavior</li>
+                        <li>• Cornering actions</li>
+                        <li>• Escape attempts</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let analysisSessionKey = 'camera_' + Date.now(); // Unique session key for camera session
+        let videoElement = document.getElementById('videoElement');
+        let canvas = document.getElementById('overlayCanvas');
+        let ctx = canvas.getContext('2d');
+        let stream = null;
+        let analysisInterval = null;
+        let isAnalyzing = false;
+        
+        // MediaPipe instances
+        let faceMesh = null;
+        let pose = null;
+        let camera = null;
+        
+         // Analysis data
+         let currentAnalysis = {
+             faceDetected: false,
+             poseDetected: false,
+             facialExpressions: {},
+             bodyLanguage: {},
+             harassmentIndicators: []
+         };
+         
+         // Calibration data for baseline
+         let calibrationData = {
+             facialExpressions: {},
+             bodyLanguage: {},
+             isCalibrated: false,
+             calibrationFrames: 0,
+             maxCalibrationFrames: 30 // 30 frames for calibration
+         };
+         
+         // Detection thresholds (more conservative)
+         const DETECTION_THRESHOLDS = {
+             fear: 0.8,        // Increased from 0.7
+             anger: 0.7,       // Increased from 0.6
+             surprise: 0.9,    // Increased from 0.8
+             mouthOpen: 0.8,   // Increased from 0.6
+             eyeWideness: 0.8, // Increased from 0.7
+             armsRaised: 0.8,  // Increased from 0.6
+             aggressiveStance: 0.7, // Increased from 0.5
+             pointingGesture: 0.8,  // Increased from 0.7
+             invasionOfSpace: 0.8,  // Increased from 0.6
+             blockingMovements: 0.7, // New threshold
+             threateningPoses: 0.7, // New threshold
+             turningAway: 0.6,      // New threshold for turning away
+             panicIndicators: 0.7   // New threshold for panic
+         };
+
+        // Check camera support on page load
+        window.addEventListener('load', function() {
+            checkCameraSupport();
+            initializeMediaPipe();
+            
+            // Add fallback detection after 3 seconds
+            setTimeout(() => {
+                if (!faceMesh) {
+                    console.warn('MediaPipe FaceMesh failed to load, using fallback detection');
+                    initializeFallbackDetection();
+                }
+            }, 3000);
+        });
+        
+        function initializeMediaPipe() {
+            try {
+                console.log('Initializing MediaPipe...');
+                
+                // Initialize Face Mesh
+                faceMesh = new FaceMesh({
+                    locateFile: (file) => {
+                        return `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`;
+                    }
+                });
+                
+                faceMesh.setOptions({
+                    maxNumFaces: 1,
+                    refineLandmarks: true,
+                    minDetectionConfidence: 0.3, // Lowered for better detection
+                    minTrackingConfidence: 0.3   // Lowered for better detection
+                });
+                
+                faceMesh.onResults(onFaceResults);
+                console.log('Face Mesh initialized successfully');
+                
+                // Initialize Pose
+                pose = new Pose({
+                    locateFile: (file) => {
+                        return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+                    }
+                });
+                
+                pose.setOptions({
+                    modelComplexity: 1,
+                    smoothLandmarks: true,
+                    enableSegmentation: false,
+                    smoothSegmentation: false,
+                    minDetectionConfidence: 0.3, // Lowered for better detection
+                    minTrackingConfidence: 0.3   // Lowered for better detection
+                });
+                
+                pose.onResults(onPoseResults);
+                console.log('Pose initialized successfully');
+                
+            } catch (error) {
+                console.error('MediaPipe initialization error:', error);
+                alert('MediaPipe initialization failed. Please refresh the page and try again.');
+            }
+        }
+        
+         function onFaceResults(results) {
+             console.log('Face results received:', results);
+             
+             if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                 currentAnalysis.faceDetected = true;
+                 
+                 // Debug: Log landmark count and sample values
+                 if (document.getElementById('debugMode').checked) {
+                     const landmarks = results.multiFaceLandmarks[0];
+                     console.log('Face Landmarks Count:', landmarks.length);
+                     console.log('Sample Landmarks:', {
+                         nose: landmarks[0],
+                         leftEye: landmarks[33],
+                         rightEye: landmarks[362],
+                         mouth: landmarks[13]
+                     });
+                 }
+                 
+                 analyzeFacialExpressions(results.multiFaceLandmarks[0]);
+                 drawFaceLandmarks(results.multiFaceLandmarks[0]);
+             } else {
+                 currentAnalysis.faceDetected = false;
+                 currentAnalysis.facialExpressions = {};
+                 console.log('No face detected in frame');
+             }
+         }
+        
+        function onPoseResults(results) {
+            if (results.poseLandmarks) {
+                currentAnalysis.poseDetected = true;
+                analyzeBodyLanguage(results.poseLandmarks);
+                drawPoseLandmarks(results.poseLandmarks);
+            } else {
+                currentAnalysis.poseDetected = false;
+                currentAnalysis.bodyLanguage = {};
+            }
+        }
+        
+         function analyzeFacialExpressions(landmarks) {
+             const expressions = {
+                 fear: calculateFearExpression(landmarks),
+                 anger: calculateAngerExpression(landmarks),
+                 surprise: calculateSurpriseExpression(landmarks),
+                 disgust: calculateDisgustExpression(landmarks),
+                 sadness: calculateSadnessExpression(landmarks),
+                 mouthOpen: calculateMouthOpenness(landmarks),
+                 eyeWideness: calculateEyeWideness(landmarks),
+                 turningAway: calculateTurningAway(landmarks),
+                 panicIndicators: calculatePanicIndicators(landmarks)
+             };
+             
+             // Calibration phase
+             if (!calibrationData.isCalibrated) {
+                 calibrateBaseline(expressions);
+                 return;
+             }
+             
+             // Normalize expressions against baseline
+             const normalizedExpressions = normalizeExpressions(expressions);
+             currentAnalysis.facialExpressions = normalizedExpressions;
+             
+             // Detect harassment indicators with conservative thresholds
+             const harassmentIndicators = [];
+             
+             if (normalizedExpressions.fear > DETECTION_THRESHOLDS.fear) {
+                 harassmentIndicators.push('fear_expression');
+             }
+             if (normalizedExpressions.anger > DETECTION_THRESHOLDS.anger) {
+                 harassmentIndicators.push('anger_expression');
+             }
+             if (normalizedExpressions.surprise > DETECTION_THRESHOLDS.surprise) {
+                 harassmentIndicators.push('surprise_expression');
+             }
+             if (normalizedExpressions.mouthOpen > DETECTION_THRESHOLDS.mouthOpen) {
+                 harassmentIndicators.push('mouth_open_wide');
+             }
+             if (normalizedExpressions.eyeWideness > DETECTION_THRESHOLDS.eyeWideness) {
+                 harassmentIndicators.push('eyes_wide_open');
+             }
+             if (normalizedExpressions.turningAway > 0.6) {
+                 harassmentIndicators.push('turning_away');
+             }
+             if (normalizedExpressions.panicIndicators > 0.7) {
+                 harassmentIndicators.push('panic_indicators');
+             }
+             
+             currentAnalysis.harassmentIndicators = harassmentIndicators;
+         }
+        
+         function analyzeBodyLanguage(landmarks) {
+             const bodyLanguage = {
+                 armsRaised: calculateArmsRaised(landmarks),
+                 aggressiveStance: calculateAggressiveStance(landmarks),
+                 defensivePosture: calculateDefensivePosture(landmarks),
+                 invasionOfSpace: calculateInvasionOfSpace(landmarks),
+                 pointingGesture: calculatePointingGesture(landmarks),
+                 blockingMovements: calculateBlockingMovements(landmarks),
+                 threateningPoses: calculateThreateningPoses(landmarks)
+             };
+             
+             // Calibration phase
+             if (!calibrationData.isCalibrated) {
+                 calibrateBodyBaseline(bodyLanguage);
+                 return;
+             }
+             
+             // Normalize body language against baseline
+             const normalizedBodyLanguage = normalizeBodyLanguage(bodyLanguage);
+             currentAnalysis.bodyLanguage = normalizedBodyLanguage;
+             
+             // Add body language indicators with conservative thresholds
+             const harassmentIndicators = [...currentAnalysis.harassmentIndicators];
+             
+             if (normalizedBodyLanguage.armsRaised > DETECTION_THRESHOLDS.armsRaised) {
+                 harassmentIndicators.push('arms_raised');
+             }
+             if (normalizedBodyLanguage.aggressiveStance > DETECTION_THRESHOLDS.aggressiveStance) {
+                 harassmentIndicators.push('aggressive_stance');
+             }
+             if (normalizedBodyLanguage.pointingGesture > DETECTION_THRESHOLDS.pointingGesture) {
+                 harassmentIndicators.push('pointing_gesture');
+             }
+             if (normalizedBodyLanguage.invasionOfSpace > DETECTION_THRESHOLDS.invasionOfSpace) {
+                 harassmentIndicators.push('invasion_of_space');
+             }
+             if (normalizedBodyLanguage.blockingMovements > 0.6) {
+                 harassmentIndicators.push('blocking_movements');
+             }
+             if (normalizedBodyLanguage.threateningPoses > 0.6) {
+                 harassmentIndicators.push('threatening_poses');
+             }
+             
+             currentAnalysis.harassmentIndicators = harassmentIndicators;
+         }
+        
+         // Calibration functions
+         function calibrateBaseline(expressions) {
+             calibrationData.calibrationFrames++;
+             
+             // Accumulate baseline data
+             for (const [key, value] of Object.entries(expressions)) {
+                 if (!calibrationData.facialExpressions[key]) {
+                     calibrationData.facialExpressions[key] = [];
+                 }
+                 calibrationData.facialExpressions[key].push(value);
+             }
+             
+             // Complete calibration after enough frames
+             if (calibrationData.calibrationFrames >= calibrationData.maxCalibrationFrames) {
+                 // Calculate average baseline
+                 for (const [key, values] of Object.entries(calibrationData.facialExpressions)) {
+                     calibrationData.facialExpressions[key] = values.reduce((a, b) => a + b, 0) / values.length;
+                 }
+                 calibrationData.isCalibrated = true;
+                 
+                 // Show calibration complete message
+                 updateStatus('active', 'Calibrated - Monitoring');
+                 console.log('Calibration complete:', calibrationData.facialExpressions);
+                 
+                 // Re-enable calibration button
+                 document.getElementById('calibrateButton').disabled = false;
+                 document.getElementById('calibrateButton').innerHTML = '<i class="fas fa-cog mr-2"></i>Recalibrate';
+             } else {
+                 // Show calibration progress
+                 const progress = Math.round((calibrationData.calibrationFrames / calibrationData.maxCalibrationFrames) * 100);
+                 updateStatus('active', `Calibrating... ${progress}%`);
+             }
+         }
+         
+         function calibrateBodyBaseline(bodyLanguage) {
+             // Accumulate baseline data for body language
+             for (const [key, value] of Object.entries(bodyLanguage)) {
+                 if (!calibrationData.bodyLanguage[key]) {
+                     calibrationData.bodyLanguage[key] = [];
+                 }
+                 calibrationData.bodyLanguage[key].push(value);
+             }
+         }
+         
+         function normalizeExpressions(expressions) {
+             const normalized = {};
+             for (const [key, value] of Object.entries(expressions)) {
+                 const baseline = calibrationData.facialExpressions[key] || 0;
+                 // Calculate deviation from baseline
+                 normalized[key] = Math.max(0, value - baseline);
+             }
+             return normalized;
+         }
+         
+         function normalizeBodyLanguage(bodyLanguage) {
+             const normalized = {};
+             for (const [key, value] of Object.entries(bodyLanguage)) {
+                 const baseline = calibrationData.bodyLanguage[key] ? 
+                     calibrationData.bodyLanguage[key].reduce((a, b) => a + b, 0) / calibrationData.bodyLanguage[key].length : 0;
+                 // Calculate deviation from baseline
+                 normalized[key] = Math.max(0, value - baseline);
+             }
+             return normalized;
+         }
+         
+         // Facial expression calculation functions
+         function calculateFearExpression(landmarks) {
+            // Fear: raised eyebrows, wide eyes, open mouth, tense facial muscles
+            // Using correct MediaPipe face mesh landmarks
+            
+            // Eyebrow height (landmarks 10 and 151 are correct)
+            const eyebrowHeight = Math.abs(landmarks[10].y - landmarks[151].y);
+            
+            // Eye height - use correct eye landmarks
+            const leftEyeTop = landmarks[159];
+            const leftEyeBottom = landmarks[145];
+            const rightEyeTop = landmarks[386];
+            const rightEyeBottom = landmarks[374];
+            const eyeHeight = (Math.abs(leftEyeTop.y - leftEyeBottom.y) + Math.abs(rightEyeTop.y - rightEyeBottom.y)) / 2;
+            
+            // Mouth openness - use improved mouth detection
+            const mouthOpenness = calculateMouthOpenness(landmarks);
+            
+            // Calculate eye wideness using correct eye corner landmarks
+            const leftEyeLeft = landmarks[33];
+            const leftEyeRight = landmarks[133];
+            const rightEyeLeft = landmarks[362];
+            const rightEyeRight = landmarks[263];
+            const eyeWideness = (Math.abs(leftEyeLeft.x - leftEyeRight.x) + Math.abs(rightEyeLeft.x - rightEyeRight.x)) / 2;
+            
+            // Check for tense facial muscles using cheek landmarks
+            const leftCheek = landmarks[116];
+            const rightCheek = landmarks[345];
+            const cheekTension = Math.abs(leftCheek.y - rightCheek.y);
+            
+            // Debug logging
+            if (document.getElementById('debugMode').checked) {
+                console.log('Fear Detection:', {
+                    eyebrowHeight,
+                    eyeHeight,
+                    mouthOpenness,
+                    eyeWideness,
+                    cheekTension
+                });
+            }
+            
+            // More comprehensive fear detection
+            const fearScore = (eyebrowHeight > 0.05 ? 1 : 0) + 
+                             (eyeHeight > 0.03 ? 1 : 0) + 
+                             (mouthOpenness > 0.02 ? 1 : 0) +
+                             (eyeWideness > 0.08 ? 1 : 0) +
+                             (cheekTension > 0.02 ? 1 : 0);
+            
+            return fearScore >= 3 ? Math.min(1, (eyebrowHeight + eyeHeight + mouthOpenness + eyeWideness + cheekTension) / 5) : 0;
+        }
+        
+        function calculateAngerExpression(landmarks) {
+            // Anger: furrowed brows, narrowed eyes, tight mouth
+            // More conservative calculation
+            const browFurrow = Math.abs(landmarks[9].y - landmarks[10].y);
+            const eyeNarrowness = 1 - Math.abs(landmarks[159].y - landmarks[145].y);
+            const mouthTightness = 1 - Math.abs(landmarks[13].y - landmarks[14].y);
+            
+            // Only consider it anger if brow furrow is significant
+            const angerScore = (browFurrow > 0.03 ? 1 : 0) + 
+                              (eyeNarrowness > 0.7 ? 1 : 0) + 
+                              (mouthTightness > 0.8 ? 1 : 0);
+            
+            return angerScore >= 2 ? Math.min(1, (browFurrow + eyeNarrowness + mouthTightness) / 3) : 0;
+        }
+        
+        function calculateSurpriseExpression(landmarks) {
+            // Surprise: raised eyebrows, wide eyes, open mouth
+            const eyebrowRaise = Math.abs(landmarks[10].y - landmarks[151].y);
+            const mouthOpenness = calculateMouthOpenness(landmarks); // Use improved mouth detection
+            
+            // Calculate eye wideness more accurately using correct landmarks
+            const leftEyeLeft = landmarks[33];
+            const leftEyeRight = landmarks[133];
+            const rightEyeLeft = landmarks[362];
+            const rightEyeRight = landmarks[263];
+            const eyeWideness = (Math.abs(leftEyeLeft.x - leftEyeRight.x) + Math.abs(rightEyeLeft.x - rightEyeRight.x)) / 2;
+            
+            // Check for eye height (wide open eyes) using correct landmarks
+            const leftEyeTop = landmarks[159];
+            const leftEyeBottom = landmarks[145];
+            const rightEyeTop = landmarks[386];
+            const rightEyeBottom = landmarks[374];
+            const eyeHeight = (Math.abs(leftEyeTop.y - leftEyeBottom.y) + Math.abs(rightEyeTop.y - rightEyeBottom.y)) / 2;
+            
+            // Debug logging
+            if (document.getElementById('debugMode').checked) {
+                console.log('Surprise Detection:', {
+                    eyebrowRaise,
+                    eyeWideness,
+                    mouthOpenness,
+                    eyeHeight
+                });
+            }
+            
+            // Surprise requires multiple indicators
+            const surpriseScore = (eyebrowRaise > 0.05 ? 1 : 0) + 
+                                 (eyeWideness > 0.08 ? 1 : 0) + 
+                                 (mouthOpenness > 0.03 ? 1 : 0) +
+                                 (eyeHeight > 0.04 ? 1 : 0);
+            
+            return surpriseScore >= 3 ? Math.min(1, (eyebrowRaise + eyeWideness + mouthOpenness + eyeHeight) / 4) : 0;
+        }
+        
+        function calculateDisgustExpression(landmarks) {
+            // Disgust: wrinkled nose, narrowed eyes
+            const noseWrinkle = Math.abs(landmarks[1].y - landmarks[2].y);
+            const eyeNarrowness = 1 - Math.abs(landmarks[159].y - landmarks[145].y);
+            
+            return Math.min(1, (noseWrinkle + eyeNarrowness) / 2);
+        }
+        
+        function calculateSadnessExpression(landmarks) {
+            // Sadness: downturned mouth, droopy eyes
+            const mouthDownturn = Math.abs(landmarks[13].y - landmarks[14].y);
+            const eyeDroop = Math.abs(landmarks[159].y - landmarks[145].y);
+            
+            return Math.min(1, (mouthDownturn + eyeDroop) / 2);
+        }
+        
+        function calculateMouthOpenness(landmarks) {
+            // Calculate mouth openness using correct MediaPipe face mesh landmarks
+            // Upper lip landmarks
+            const upperLipTop = landmarks[13];      // Upper lip top
+            const upperLipBottom = landmarks[12];   // Upper lip bottom
+            
+            // Lower lip landmarks  
+            const lowerLipTop = landmarks[14];      // Lower lip top
+            const lowerLipBottom = landmarks[15];   // Lower lip bottom
+            
+            // Calculate vertical distance between upper and lower lips
+            const mouthOpenness = Math.abs(upperLipBottom.y - lowerLipTop.y);
+            
+            // Alternative calculation using more mouth landmarks for better accuracy
+            const mouthCenterTop = landmarks[13];
+            const mouthCenterBottom = landmarks[14];
+            const mouthOpenness2 = Math.abs(mouthCenterTop.y - mouthCenterBottom.y);
+            
+            // Use the maximum of both calculations for better detection
+            const finalMouthOpenness = Math.max(mouthOpenness, mouthOpenness2);
+            
+            // Debug logging
+            if (document.getElementById('debugMode').checked) {
+                console.log('Mouth Detection:', {
+                    upperLipTop: upperLipTop,
+                    upperLipBottom: upperLipBottom,
+                    lowerLipTop: lowerLipTop,
+                    lowerLipBottom: lowerLipBottom,
+                    mouthOpenness: mouthOpenness,
+                    mouthOpenness2: mouthOpenness2,
+                    finalMouthOpenness: finalMouthOpenness
+                });
+            }
+            
+            return finalMouthOpenness;
+        }
+        
+        function calculateEyeWideness(landmarks) {
+            // Calculate eye wideness using correct eye corner landmarks
+            const leftEyeLeft = landmarks[33];
+            const leftEyeRight = landmarks[133];
+            const rightEyeLeft = landmarks[362];
+            const rightEyeRight = landmarks[263];
+            const eyeWideness = (Math.abs(leftEyeLeft.x - leftEyeRight.x) + Math.abs(rightEyeLeft.x - rightEyeRight.x)) / 2;
+            
+            // Debug logging
+            if (document.getElementById('debugMode').checked) {
+                console.log('Eye Wideness:', eyeWideness);
+            }
+            
+            return eyeWideness;
+        }
+        
+        function calculateTurningAway(landmarks) {
+            // Detect if person is turning away (head orientation)
+            const nose = landmarks[0];
+            const leftEar = landmarks[234];
+            const rightEar = landmarks[454];
+            const leftEye = landmarks[33];
+            const rightEye = landmarks[362];
+            
+            // Calculate head orientation
+            const earCenterX = (leftEar.x + rightEar.x) / 2;
+            const eyeCenterX = (leftEye.x + rightEye.x) / 2;
+            const noseOffset = Math.abs(nose.x - earCenterX);
+            
+            // Check for significant head turn
+            const headTurn = noseOffset > 0.1;
+            
+            // Check for eye avoidance (eyes looking away)
+            const eyeDirection = Math.abs(eyeCenterX - earCenterX);
+            const avoidingEyeContact = eyeDirection > 0.05;
+            
+            return (headTurn ? 0.6 : 0) + (avoidingEyeContact ? 0.4 : 0);
+        }
+        
+        function calculatePanicIndicators(landmarks) {
+            // Detect panic indicators (multiple distress signs simultaneously)
+            const fear = calculateFearExpression(landmarks);
+            const surprise = calculateSurpriseExpression(landmarks);
+            const eyeWideness = calculateEyeWideness(landmarks);
+            const mouthOpenness = calculateMouthOpenness(landmarks);
+            const turningAway = calculateTurningAway(landmarks);
+            
+            // Panic requires multiple distress indicators
+            let panicScore = 0;
+            if (fear > 0.5) panicScore += 0.3;
+            if (surprise > 0.5) panicScore += 0.3;
+            if (eyeWideness > 0.08) panicScore += 0.2;
+            if (mouthOpenness > 0.03) panicScore += 0.2;
+            if (turningAway > 0.5) panicScore += 0.2;
+            
+            return Math.min(1, panicScore);
+        }
+        
+         // Body language calculation functions
+         function calculateArmsRaised(landmarks) {
+             // Detect raised arms/fists - more comprehensive detection
+             const leftShoulder = landmarks[11];
+             const leftElbow = landmarks[13];
+             const leftWrist = landmarks[15];
+             const rightShoulder = landmarks[12];
+             const rightElbow = landmarks[14];
+             const rightWrist = landmarks[16];
+             
+             // Check if arms are raised above shoulder level
+             const leftArmRaised = leftWrist.y < leftShoulder.y && leftElbow.y < leftShoulder.y;
+             const rightArmRaised = rightWrist.y < rightShoulder.y && rightElbow.y < rightShoulder.y;
+             
+             // Check for fist formation (closed hand)
+             const leftFist = calculateFistFormation(landmarks, 'left');
+             const rightFist = calculateFistFormation(landmarks, 'right');
+             
+             // Calculate aggression score
+             let aggressionScore = 0;
+             
+             if (leftArmRaised) {
+                 aggressionScore += leftFist ? 1.5 : 0.8; // Fist is more aggressive
+             }
+             if (rightArmRaised) {
+                 aggressionScore += rightFist ? 1.5 : 0.8;
+             }
+             
+             return Math.min(2, aggressionScore); // Max score of 2 (both arms with fists)
+         }
+         
+         function calculateFistFormation(landmarks, side) {
+             // Detect if hand is in fist formation
+             // This is a simplified detection - in real implementation, you'd use hand landmarks
+             const shoulder = side === 'left' ? landmarks[11] : landmarks[12];
+             const wrist = side === 'left' ? landmarks[15] : landmarks[16];
+             
+             // If wrist is close to shoulder and arm is raised, likely a fist
+             const distanceToShoulder = Math.abs(wrist.x - shoulder.x) + Math.abs(wrist.y - shoulder.y);
+             return distanceToShoulder < 0.15 && wrist.y < shoulder.y;
+         }
+        
+        function calculateAggressiveStance(landmarks) {
+            // Detect threatening poses and aggressive stances
+            const shoulderWidth = Math.abs(landmarks[11].x - landmarks[12].x);
+            const hipWidth = Math.abs(landmarks[23].x - landmarks[24].x);
+            const stanceWidth = shoulderWidth / hipWidth;
+            
+            // Check for forward lean (threatening posture)
+            const nose = landmarks[0];
+            const leftShoulder = landmarks[11];
+            const rightShoulder = landmarks[12];
+            const forwardLean = nose.z < leftShoulder.z && nose.z < rightShoulder.z;
+            
+            // Check for wide, dominant stance
+            const wideStance = stanceWidth > 1.3;
+            
+            // Check for chest puffing (shoulders back, chest forward)
+            const leftHip = landmarks[23];
+            const rightHip = landmarks[24];
+            const chestPuffed = (leftShoulder.y < leftHip.y) && (rightShoulder.y < rightHip.y);
+            
+            // Calculate threat level
+            let threatScore = 0;
+            if (wideStance) threatScore += 0.4;
+            if (forwardLean) threatScore += 0.3;
+            if (chestPuffed) threatScore += 0.3;
+            
+            return Math.min(1, threatScore);
+        }
+        
+        function calculateDefensivePosture(landmarks) {
+            const armsCrossed = landmarks[11].x > landmarks[12].x && landmarks[13].x > landmarks[14].x;
+            const bodyClosed = Math.abs(landmarks[11].x - landmarks[12].x) < 0.1;
+            
+            return (armsCrossed ? 1 : 0) + (bodyClosed ? 1 : 0);
+        }
+        
+        function calculateInvasionOfSpace(landmarks) {
+            // Detect invasion of space and blocking movements
+            const nose = landmarks[0];
+            const leftShoulder = landmarks[11];
+            const rightShoulder = landmarks[12];
+            const leftWrist = landmarks[15];
+            const rightWrist = landmarks[16];
+            
+            // Check for forward lean (invasion of personal space)
+            const forwardLean = nose.z < leftShoulder.z && nose.z < rightShoulder.z;
+            
+            // Check for arm extension (blocking or threatening)
+            const leftArmExtended = calculateArmExtension(leftShoulder, landmarks[13], leftWrist);
+            const rightArmExtended = calculateArmExtension(rightShoulder, landmarks[14], rightWrist);
+            
+            // Check for blocking movements (arms spread wide)
+            const armsSpread = Math.abs(leftWrist.x - rightWrist.x) > 0.4;
+            
+            // Calculate invasion/blocking score
+            let invasionScore = 0;
+            if (forwardLean) invasionScore += 0.4;
+            if (leftArmExtended > 0.5 || rightArmExtended > 0.5) invasionScore += 0.3;
+            if (armsSpread) invasionScore += 0.3;
+            
+            return Math.min(1, invasionScore);
+        }
+        
+        function calculatePointingGesture(landmarks) {
+            // Improved pointing gesture detection
+            const leftShoulder = landmarks[11];
+            const leftElbow = landmarks[13];
+            const leftWrist = landmarks[15];
+            const rightShoulder = landmarks[12];
+            const rightElbow = landmarks[14];
+            const rightWrist = landmarks[16];
+            
+            // Calculate arm extension and direction
+            const leftArmExtended = calculateArmExtension(leftShoulder, leftElbow, leftWrist);
+            const rightArmExtended = calculateArmExtension(rightShoulder, rightElbow, rightWrist);
+            
+            // Check for aggressive pointing (arm extended forward/outward)
+            const leftPointing = leftArmExtended > 0.3 && leftWrist.x < leftShoulder.x - 0.1;
+            const rightPointing = rightArmExtended > 0.3 && rightWrist.x > rightShoulder.x + 0.1;
+            
+            // Calculate pointing intensity
+            let pointingScore = 0;
+            if (leftPointing) {
+                pointingScore += Math.min(1, leftArmExtended);
+            }
+            if (rightPointing) {
+                pointingScore += Math.min(1, rightArmExtended);
+            }
+            
+            return pointingScore;
+        }
+        
+        function calculateArmExtension(shoulder, elbow, wrist) {
+            // Calculate how extended the arm is
+            const shoulderToElbow = Math.sqrt(
+                Math.pow(elbow.x - shoulder.x, 2) + Math.pow(elbow.y - shoulder.y, 2)
+            );
+            const elbowToWrist = Math.sqrt(
+                Math.pow(wrist.x - elbow.x, 2) + Math.pow(wrist.y - elbow.y, 2)
+            );
+            
+            // Return extension ratio (0 = bent, 1 = fully extended)
+            return Math.min(1, elbowToWrist / shoulderToElbow);
+        }
+        
+        function calculateBlockingMovements(landmarks) {
+            // Detect blocking movements (arms spread wide, defensive barriers)
+            const leftWrist = landmarks[15];
+            const rightWrist = landmarks[16];
+            const leftShoulder = landmarks[11];
+            const rightShoulder = landmarks[12];
+            
+            // Check for wide arm spread (blocking stance)
+            const armsSpread = Math.abs(leftWrist.x - rightWrist.x) > 0.4;
+            
+            // Check for defensive arm positioning
+            const leftArmDefensive = leftWrist.y > leftShoulder.y && leftWrist.x < leftShoulder.x;
+            const rightArmDefensive = rightWrist.y > rightShoulder.y && rightWrist.x > rightShoulder.x;
+            
+            // Check for barrier formation (arms creating a wall)
+            const barrierFormation = armsSpread && (leftArmDefensive || rightArmDefensive);
+            
+            let blockingScore = 0;
+            if (armsSpread) blockingScore += 0.4;
+            if (leftArmDefensive || rightArmDefensive) blockingScore += 0.3;
+            if (barrierFormation) blockingScore += 0.3;
+            
+            return Math.min(1, blockingScore);
+        }
+        
+        function calculateThreateningPoses(landmarks) {
+            // Detect threatening poses (dominant, intimidating postures)
+            const nose = landmarks[0];
+            const leftShoulder = landmarks[11];
+            const rightShoulder = landmarks[12];
+            const leftHip = landmarks[23];
+            const rightHip = landmarks[24];
+            
+            // Check for dominant stance (wide, tall posture)
+            const shoulderWidth = Math.abs(leftShoulder.x - rightShoulder.x);
+            const hipWidth = Math.abs(leftHip.x - rightHip.x);
+            const dominantStance = shoulderWidth / hipWidth > 1.2;
+            
+            // Check for intimidating forward lean
+            const forwardLean = nose.z < leftShoulder.z && nose.z < rightShoulder.z;
+            
+            // Check for chest puffing (aggressive posture)
+            const chestPuffed = (leftShoulder.y < leftHip.y) && (rightShoulder.y < rightHip.y);
+            
+            // Check for head tilt (challenging posture)
+            const headTilt = Math.abs(nose.x - (leftShoulder.x + rightShoulder.x) / 2) > 0.1;
+            
+            let threatScore = 0;
+            if (dominantStance) threatScore += 0.3;
+            if (forwardLean) threatScore += 0.3;
+            if (chestPuffed) threatScore += 0.2;
+            if (headTilt) threatScore += 0.2;
+            
+            return Math.min(1, threatScore);
+        }
+        
+        // Drawing functions
+        function drawFaceLandmarks(landmarks) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (landmarks) {
+                ctx.strokeStyle = '#00FF00';
+                ctx.lineWidth = 2;
+                
+                // Draw face outline
+                ctx.beginPath();
+                for (let i = 0; i < landmarks.length; i++) {
+                    const x = landmarks[i].x * canvas.width;
+                    const y = landmarks[i].y * canvas.height;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+            }
+        }
+        
+        function drawPoseLandmarks(landmarks) {
+            if (landmarks) {
+                ctx.strokeStyle = '#FF0000';
+                ctx.lineWidth = 3;
+                
+                // Draw pose connections
+                const connections = [
+                    [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
+                    [11, 23], [12, 24], [23, 24], [23, 25], [25, 27],
+                    [24, 26], [26, 28]
+                ];
+                
+                connections.forEach(([start, end]) => {
+                    if (landmarks[start] && landmarks[end]) {
+                        ctx.beginPath();
+                        ctx.moveTo(landmarks[start].x * canvas.width, landmarks[start].y * canvas.height);
+                        ctx.lineTo(landmarks[end].x * canvas.width, landmarks[end].y * canvas.height);
+                        ctx.stroke();
+                    }
+                });
+            }
+        }
+        
+         // Camera controls
+         document.getElementById('startCamera').addEventListener('click', startCamera);
+         document.getElementById('stopCamera').addEventListener('click', stopCamera);
+         document.getElementById('captureImage').addEventListener('click', captureImage);
+         document.getElementById('startDemo').addEventListener('click', startDemo);
+         document.getElementById('calibrateButton').addEventListener('click', startCalibration);
+         document.getElementById('resetCalibration').addEventListener('click', resetCalibration);
+         document.getElementById('debugMode').addEventListener('change', toggleDebugMode);
+         document.getElementById('testFacialDetection').addEventListener('click', testFacialDetection);
+        
+        function checkCameraSupport() {
+            const startButton = document.getElementById('startCamera');
+            
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                startButton.disabled = true;
+                startButton.innerHTML = '<i class="fas fa-ban mr-2"></i>Camera Not Supported';
+                startButton.className = 'bg-gray-500 text-white px-4 py-2 rounded-lg font-semibold flex-1 cursor-not-allowed';
+                
+                // Show warning message
+                const warningDiv = document.createElement('div');
+                warningDiv.className = 'bg-yellow-500/20 border border-yellow-500/30 rounded-lg p-4 mb-4';
+                warningDiv.innerHTML = `
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-triangle text-yellow-400 mr-2"></i>
+                        <div>
+                            <p class="text-white font-semibold">Camera Not Supported</p>
+                            <p class="text-white/80 text-sm">This browser doesn't support camera access. Please use Chrome, Firefox, or Safari.</p>
+                        </div>
+                    </div>
+                `;
+                document.querySelector('.bg-white\\/10').insertBefore(warningDiv, document.querySelector('.bg-white\\/10').firstChild);
+                return;
+            }
+            
+            // Check HTTPS requirement
+            if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                startButton.disabled = true;
+                startButton.innerHTML = '<i class="fas fa-lock mr-2"></i>HTTPS Required';
+                startButton.className = 'bg-orange-500 text-white px-4 py-2 rounded-lg font-semibold flex-1 cursor-not-allowed';
+                
+                // Show demo mode instead of warning
+                document.getElementById('demoMode').classList.remove('hidden');
+            }
+        }
+
+        async function startCamera() {
+            try {
+                // Check if getUserMedia is supported
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Camera access not supported in this browser');
+                }
+                
+                // Check if we're on HTTPS or localhost
+                if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                    throw new Error('Camera access requires HTTPS or localhost');
+                }
+                
+                // Request camera permission
+                const constraints = {
+                    video: { 
+                        width: { ideal: 640 }, 
+                        height: { ideal: 480 },
+                        facingMode: 'user' // Front camera
+                    },
+                    audio: false
+                };
+                
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                videoElement.srcObject = stream;
+                
+                // Wait for video to load
+                videoElement.onloadedmetadata = () => {
+                     // Update UI
+                     document.getElementById('startCamera').disabled = true;
+                     document.getElementById('stopCamera').disabled = false;
+                     document.getElementById('captureImage').disabled = false;
+                     document.getElementById('calibrateButton').disabled = false;
+                     document.getElementById('resetCalibration').disabled = false;
+                    
+                    // Start MediaPipe camera
+                    console.log('Starting MediaPipe camera...');
+                    camera = new Camera(videoElement, {
+                        onFrame: async () => {
+                            try {
+                                if (faceMesh && pose) {
+                                    console.log('Sending frame to MediaPipe...');
+                                    await faceMesh.send({image: videoElement});
+                                    await pose.send({image: videoElement});
+                                } else {
+                                    console.log('MediaPipe not initialized yet');
+                                }
+                            } catch (error) {
+                                console.error('MediaPipe processing error:', error);
+                            }
+                        },
+                        width: 640,
+                        height: 480
+                    });
+                    camera.start();
+                    console.log('MediaPipe camera started');
+                    
+                    // Start analysis
+                    startAnalysis();
+                    
+                    updateStatus('active', 'Camera Active');
+                };
+                
+            } catch (error) {
+                console.error('Camera error:', error);
+                let errorMessage = 'Error accessing camera: ';
+                
+                if (error.name === 'NotAllowedError') {
+                    errorMessage += 'Camera permission denied. Please allow camera access and try again.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage += 'No camera found. Please connect a camera and try again.';
+                } else if (error.name === 'NotSupportedError') {
+                    errorMessage += 'Camera not supported. Please use a modern browser with camera support.';
+                } else if (error.name === 'NotReadableError') {
+                    errorMessage += 'Camera is already in use by another application.';
+                } else {
+                    errorMessage += error.message;
+                }
+                
+                // Show user-friendly error message
+                showCameraError(errorMessage);
+            }
+        }
+        
+        function showCameraError(message) {
+            // Create error overlay
+            const errorOverlay = document.createElement('div');
+            errorOverlay.className = 'fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50';
+            errorOverlay.innerHTML = `
+                <div class="bg-white rounded-lg p-6 max-w-md mx-4">
+                    <div class="text-center">
+                        <i class="fas fa-exclamation-triangle text-red-500 text-4xl mb-4"></i>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">Camera Access Error</h3>
+                        <p class="text-gray-600 mb-4">${message}</p>
+                        <div class="space-y-2 text-sm text-gray-500">
+                            <p><strong>Solutions:</strong></p>
+                            <p>• Allow camera permissions when prompted</p>
+                            <p>• Use HTTPS or localhost</p>
+                            <p>• Check if camera is connected</p>
+                            <p>• Close other applications using the camera</p>
+                        </div>
+                        <button onclick="this.parentElement.parentElement.parentElement.remove()" 
+                                class="mt-4 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                            OK
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(errorOverlay);
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+                videoElement.srcObject = null;
+            }
+            
+            if (camera) {
+                camera.stop();
+                camera = null;
+            }
+            
+             // Update UI
+             document.getElementById('startCamera').disabled = false;
+             document.getElementById('stopCamera').disabled = true;
+             document.getElementById('captureImage').disabled = true;
+             document.getElementById('calibrateButton').disabled = true;
+             document.getElementById('resetCalibration').disabled = true;
+            
+            // Stop analysis
+            stopAnalysis();
+            
+            updateStatus('inactive', 'Camera Inactive');
+        }
+
+        function startAnalysis() {
+            if (isAnalyzing) return;
+            
+            isAnalyzing = true;
+            analysisInterval = setInterval(() => {
+                if (videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+                    analyzeFrameWithPython();
+                }
+            }, 200); // Update every 200ms for faster response
+        }
+        
+        function analyzeFrameWithPython() {
+            if (!videoElement || !isAnalyzing) return;
+            
+            // Capture frame
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = videoElement.videoWidth;
+            canvas.height = videoElement.videoHeight;
+            ctx.drawImage(videoElement, 0, 0);
+            
+            // Convert to base64
+            const frameData = canvas.toDataURL('image/jpeg', 0.8);
+            
+            // Send to Python backend for analysis
+            fetch('/api/analyze-camera-frame', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    frame_data: frameData,
+                    session_key: sessionStorage.getItem('sessionKey') || 'default'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Received analysis data:', data);
+                if (data.success && data.analysis) {
+                    updateAnalysisDisplayFromPython(data.analysis);
+                    
+                        if (data.analysis.overall_threat_level === 'HIGH') {
+                            showAlert(`HIGH THREAT DETECTED! Confidence: ${Math.round(data.analysis.overall_confidence * 100)}%`, 'error');
+                        } else if (data.analysis.overall_threat_level === 'MEDIUM') {
+                            showAlert(`Medium threat detected. Confidence: ${Math.round(data.analysis.overall_confidence * 100)}%`, 'warning');
+                        }
+                    
+                    if (data.incident_created) {
+                        showAlert('Incident automatically created and stored!', 'success');
+                    }
+                } else {
+                    console.error('Analysis failed:', data.error);
+                        // Update display with error state
+                        updateAnalysisDisplayFromPython({
+                            people_detected: 0,
+                            people: [],
+                            overall_threat_level: 'LOW',
+                            overall_confidence: 0,
+                            total_harassment_indicators: []
+                        });
+                }
+            })
+            .catch(error => {
+                console.error('Analysis error:', error);
+            });
+        }
+
+        function stopAnalysis() {
+            isAnalyzing = false;
+            if (analysisInterval) {
+                clearInterval(analysisInterval);
+                analysisInterval = null;
+            }
+        }
+        
+        function updateAnalysisDisplayFromPython(analysis) {
+            console.log('Updating display with analysis:', analysis);
+            
+            // Update harassment status with multi-person data
+            const statusElement = document.getElementById('harassmentStatus');
+            const confidenceElement = document.getElementById('confidenceLevel');
+            const behaviorsElement = document.getElementById('detectedBehaviors');
+            const threatLevelElement = document.getElementById('threatLevel');
+            
+            // Use overall threat level and confidence for main display
+            const overallThreatLevel = analysis.overall_threat_level || 'LOW';
+            const overallConfidence = analysis.overall_confidence || 0;
+            
+            if (statusElement) {
+                statusElement.textContent = overallThreatLevel + ' Threat Detected';
+                statusElement.className = `text-${overallThreatLevel === 'HIGH' ? 'red' : overallThreatLevel === 'MEDIUM' ? 'yellow' : 'green'}-600 font-semibold`;
+            }
+            
+            if (confidenceElement) {
+                confidenceElement.textContent = `Confidence: ${Math.round(overallConfidence * 100)}%`;
+            }
+            
+            if (behaviorsElement) {
+                const behaviors = analysis.total_harassment_indicators || [];
+                behaviorsElement.innerHTML = behaviors.length > 0 ? 
+                    behaviors.map(b => `<span class="inline-block bg-red-100 text-red-800 px-2 py-1 rounded text-sm mr-1 mb-1">${b.replace('_', ' ')}</span>`).join('') :
+                    '<span class="text-green-600">No harassment indicators detected</span>';
+            }
+            
+            if (threatLevelElement) {
+                threatLevelElement.textContent = overallThreatLevel;
+                threatLevelElement.className = `px-2 py-1 rounded text-sm font-semibold ${
+                    overallThreatLevel === 'HIGH' ? 'bg-red-100 text-red-800' :
+                    overallThreatLevel === 'MEDIUM' ? 'bg-yellow-100 text-yellow-800' :
+                    'bg-green-100 text-green-800'
+                }`;
+            }
+            
+            // Update face and pose detection status for multi-person data
+            const faceDetectedElement = document.getElementById('faceStatus');
+            const poseDetectedElement = document.getElementById('poseStatus');
+            
+            // Check if any person has face detected
+            const anyFaceDetected = analysis.people && analysis.people.some(person => person.face_detected);
+            const anyPoseDetected = analysis.people && analysis.people.some(person => person.pose_detected);
+            
+            if (faceDetectedElement) {
+                faceDetectedElement.textContent = anyFaceDetected ? 'Yes' : 'No';
+                faceDetectedElement.className = anyFaceDetected ? 'text-green-400' : 'text-red-400';
+            }
+            
+            if (poseDetectedElement) {
+                poseDetectedElement.textContent = anyPoseDetected ? 'Yes' : 'No';
+                poseDetectedElement.className = anyPoseDetected ? 'text-green-400' : 'text-red-400';
+            }
+            
+            // Update aggressive gestures for multi-person data
+            const aggressiveGesturesElement = document.getElementById('aggressiveGestures');
+            if (aggressiveGesturesElement) {
+                let allAggressiveBehaviors = [];
+                
+                // Collect aggressive behaviors from all people
+                if (analysis.people) {
+                    analysis.people.forEach(person => {
+                        if (person.body_language) {
+                            const personAggressiveBehaviors = Object.entries(person.body_language)
+                                .filter(([key, value]) => value > 0.3 && ['arms_raised', 'aggressive_stance', 'pointing_gesture', 'blocking_movements', 'threatening_poses'].includes(key))
+                                .map(([key, value]) => key.replace('_', ' '));
+                            allAggressiveBehaviors = allAggressiveBehaviors.concat(personAggressiveBehaviors);
+                        }
+                    });
+                }
+                
+                const uniqueAggressiveBehaviors = [...new Set(allAggressiveBehaviors)];
+                aggressiveGesturesElement.textContent = uniqueAggressiveBehaviors.length > 0 ? uniqueAggressiveBehaviors.join(', ') : 'None';
+                aggressiveGesturesElement.className = uniqueAggressiveBehaviors.length > 0 ? 'text-red-400' : 'text-green-400';
+            }
+            
+            // Update distress signs for multi-person data
+            const distressSignsElement = document.getElementById('distressSigns');
+            if (distressSignsElement) {
+                let allDistressBehaviors = [];
+                
+                // Collect distress behaviors from all people
+                if (analysis.people) {
+                    analysis.people.forEach(person => {
+                        if (person.facial_expressions) {
+                            const personDistressBehaviors = Object.entries(person.facial_expressions)
+                                .filter(([key, value]) => value > 0.3 && ['fear', 'anger', 'surprise', 'mouth_open', 'eye_wideness', 'turning_away', 'panic_indicators'].includes(key))
+                                .map(([key, value]) => key.replace('_', ' '));
+                            allDistressBehaviors = allDistressBehaviors.concat(personDistressBehaviors);
+                        }
+                    });
+                }
+                
+                const uniqueDistressBehaviors = [...new Set(allDistressBehaviors)];
+                distressSignsElement.textContent = uniqueDistressBehaviors.length > 0 ? uniqueDistressBehaviors.join(', ') : 'None';
+                distressSignsElement.className = uniqueDistressBehaviors.length > 0 ? 'text-red-400' : 'text-green-400';
+            }
+            
+            // Update detected behaviors section with multi-person data
+            const detectedBehaviorsElement = document.getElementById('detectedBehaviors');
+            if (detectedBehaviorsElement) {
+                const allBehaviors = analysis.total_harassment_indicators || [];
+                detectedBehaviorsElement.innerHTML = allBehaviors.length > 0 ? 
+                    allBehaviors.map(b => `<span class="inline-block bg-red-100 text-red-800 px-2 py-1 rounded text-sm mr-1 mb-1">${b.replace('_', ' ')}</span>`).join('') :
+                    '<span class="text-green-600">No behaviors detected</span>';
+            }
+            
+            // Update people count display
+            const peopleCountElement = document.getElementById('peopleCount');
+            if (peopleCountElement) {
+                const peopleCount = analysis.people_detected || 0;
+                peopleCountElement.textContent = peopleCount;
+                peopleCountElement.className = peopleCount > 0 ? 'text-blue-400' : 'text-gray-400';
+            }
+            
+            // Update individual person analysis if available
+            updateIndividualPersonAnalysis(analysis.people || []);
+        }
+        
+        function updateIndividualPersonAnalysis(people) {
+            const individualAnalysisContainer = document.getElementById('individualPersonAnalysis');
+            if (!individualAnalysisContainer) return;
+            
+            if (people.length === 0) {
+                individualAnalysisContainer.innerHTML = '<p class="text-gray-500 text-sm">No people detected</p>';
+                return;
+            }
+            
+            let html = '<div class="space-y-3">';
+            people.forEach((person, index) => {
+                const threatColor = person.threat_level === 'HIGH' ? 'red' : 
+                                  person.threat_level === 'MEDIUM' ? 'yellow' : 'green';
+                
+                html += `
+                    <div class="bg-gray-800/50 rounded-lg p-3 border border-gray-700">
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="text-white font-semibold">Person ${person.person_id}</h4>
+                            <span class="px-2 py-1 rounded text-xs font-semibold bg-${threatColor}-100 text-${threatColor}-800">
+                                ${person.threat_level} Threat
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div>
+                                <span class="text-gray-400">Face:</span>
+                                <span class="${person.face_detected ? 'text-green-400' : 'text-red-400'} ml-1">
+                                    ${person.face_detected ? 'Yes' : 'No'}
+                                </span>
+                            </div>
+                            <div>
+                                <span class="text-gray-400">Pose:</span>
+                                <span class="${person.pose_detected ? 'text-green-400' : 'text-red-400'} ml-1">
+                                    ${person.pose_detected ? 'Yes' : 'No'}
+                                </span>
+                            </div>
+                            <div>
+                                <span class="text-gray-400">Confidence:</span>
+                                <span class="text-white ml-1">${Math.round(person.confidence * 100)}%</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-400">Indicators:</span>
+                                <span class="text-white ml-1">${person.harassment_indicators.length}</span>
+                            </div>
+                        </div>
+                        ${person.harassment_indicators.length > 0 ? `
+                            <div class="mt-2">
+                                <span class="text-gray-400 text-xs">Threats:</span>
+                                <div class="flex flex-wrap gap-1 mt-1">
+                                    ${person.harassment_indicators.map(indicator => 
+                                        `<span class="bg-red-100 text-red-800 px-1 py-0.5 rounded text-xs">${indicator.replace('_', ' ')}</span>`
+                                    ).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            html += '</div>';
+            
+            individualAnalysisContainer.innerHTML = html;
+        }
+
+        function updateAnalysisDisplay() {
+            // Update the UI with current MediaPipe analysis
+            const harassmentDetected = currentAnalysis.harassmentIndicators.length > 0;
+            const confidence = Math.min(1, currentAnalysis.harassmentIndicators.length * 0.2);
+            const severity = harassmentDetected ? 
+                (confidence > 0.6 ? 'high' : confidence > 0.3 ? 'medium' : 'low') : 'low';
+            
+            // Update harassment status
+            const statusElement = document.getElementById('harassmentStatus');
+            const confidenceElement = document.getElementById('confidenceLevel');
+            const confidenceBar = document.getElementById('confidenceBar');
+            
+            if (harassmentDetected) {
+                statusElement.textContent = `${severity.toUpperCase()} Threat Detected`;
+                statusElement.className = severity === 'high' ? 'text-red-500 font-bold' : 
+                                        severity === 'medium' ? 'text-orange-400 font-semibold' : 
+                                        'text-yellow-400 font-semibold';
+                
+                updateStatus('danger', `${severity.toUpperCase()} THREAT`);
+                document.getElementById('emergencyActions').classList.remove('hidden');
+            } else {
+                statusElement.textContent = 'No Threat Detected';
+                statusElement.className = 'text-green-400 font-semibold';
+                updateStatus('safe', 'Safe');
+                document.getElementById('emergencyActions').classList.add('hidden');
+            }
+            
+            confidenceElement.textContent = `${Math.round(confidence * 100)}%`;
+            confidenceBar.style.width = `${confidence * 100}%`;
+            confidenceBar.className = `h-2 rounded-full transition-all duration-300 ${
+                confidence > 0.6 ? 'bg-red-500' : 
+                confidence > 0.3 ? 'bg-yellow-500' : 'bg-green-500'
+            }`;
+            
+            // Update behaviors
+            const behaviorsList = document.getElementById('behaviorsList');
+            if (currentAnalysis.harassmentIndicators.length > 0) {
+                behaviorsList.innerHTML = currentAnalysis.harassmentIndicators.map(behavior => 
+                    `<span class="inline-block bg-red-500/20 text-red-300 px-2 py-1 rounded text-xs mr-1 mb-1">${behavior.replace('_', ' ')}</span>`
+                ).join('');
+            } else {
+                behaviorsList.textContent = 'No behaviors detected';
+            }
+            
+            // Update body language analysis
+            document.getElementById('poseStatus').textContent = currentAnalysis.poseDetected ? 'Yes' : 'No';
+            document.getElementById('poseStatus').className = currentAnalysis.poseDetected ? 'text-green-400' : 'text-gray-400';
+            
+            document.getElementById('faceStatus').textContent = currentAnalysis.faceDetected ? 'Yes' : 'No';
+            document.getElementById('faceStatus').className = currentAnalysis.faceDetected ? 'text-green-400' : 'text-gray-400';
+            
+            // Update specific indicators
+            const aggressiveBehaviors = currentAnalysis.harassmentIndicators.filter(b => 
+                b.includes('arms') || b.includes('aggressive') || b.includes('pointing'));
+            const distressBehaviors = currentAnalysis.harassmentIndicators.filter(b => 
+                b.includes('fear') || b.includes('eyes') || b.includes('mouth'));
+            
+            document.getElementById('aggressiveGestures').textContent = aggressiveBehaviors.length > 0 ? aggressiveBehaviors.join(', ') : 'None';
+            document.getElementById('aggressiveGestures').className = aggressiveBehaviors.length > 0 ? 'text-red-400' : 'text-green-400';
+            
+            document.getElementById('distressSigns').textContent = distressBehaviors.length > 0 ? distressBehaviors.join(', ') : 'None';
+            document.getElementById('distressSigns').className = distressBehaviors.length > 0 ? 'text-red-400' : 'text-green-400';
+        }
+
+        function updateAnalysisResults(data) {
+            const isHarassment = data.harassment_detected || false;
+            const confidence = Math.round((data.confidence || 0) * 100);
+            const severity = data.severity || 'low';
+            const behaviors = data.behaviors || [];
+            
+            // Update harassment status
+            const statusElement = document.getElementById('harassmentStatus');
+            const confidenceElement = document.getElementById('confidenceLevel');
+            const confidenceBar = document.getElementById('confidenceBar');
+            
+            if (isHarassment) {
+                statusElement.textContent = `${severity.toUpperCase()} Threat Detected`;
+                statusElement.className = severity === 'critical' ? 'text-red-500 font-bold' : 
+                                        severity === 'high' ? 'text-red-400 font-semibold' : 
+                                        'text-yellow-400 font-semibold';
+                
+                updateStatus('danger', `${severity.toUpperCase()} THREAT`);
+                document.getElementById('emergencyActions').classList.remove('hidden');
+            } else {
+                statusElement.textContent = 'No Threat Detected';
+                statusElement.className = 'text-green-400 font-semibold';
+                updateStatus('safe', 'Safe');
+                document.getElementById('emergencyActions').classList.add('hidden');
+            }
+            
+            confidenceElement.textContent = `${confidence}%`;
+            confidenceBar.style.width = `${confidence}%`;
+            confidenceBar.className = `h-2 rounded-full transition-all duration-300 ${
+                confidence > 70 ? 'bg-red-500' : 
+                confidence > 40 ? 'bg-yellow-500' : 'bg-green-500'
+            }`;
+            
+            // Update behaviors
+            const behaviorsList = document.getElementById('behaviorsList');
+            if (behaviors.length > 0) {
+                behaviorsList.innerHTML = behaviors.map(behavior => 
+                    `<span class="inline-block bg-red-500/20 text-red-300 px-2 py-1 rounded text-xs mr-1 mb-1">${behavior.replace('_', ' ')}</span>`
+                ).join('');
+            } else {
+                behaviorsList.textContent = 'No behaviors detected';
+            }
+            
+            // Update body language analysis
+            document.getElementById('poseStatus').textContent = data.pose_detected ? 'Yes' : 'No';
+            document.getElementById('poseStatus').className = data.pose_detected ? 'text-green-400' : 'text-gray-400';
+            
+            document.getElementById('faceStatus').textContent = data.face_detected ? 'Yes' : 'No';
+            document.getElementById('faceStatus').className = data.face_detected ? 'text-green-400' : 'text-gray-400';
+            
+            // Update specific indicators
+            const aggressiveBehaviors = behaviors.filter(b => b.includes('raised') || b.includes('pointing'));
+            const distressBehaviors = behaviors.filter(b => b.includes('eyes') || b.includes('mouth'));
+            
+            document.getElementById('aggressiveGestures').textContent = aggressiveBehaviors.length > 0 ? aggressiveBehaviors.join(', ') : 'None';
+            document.getElementById('aggressiveGestures').className = aggressiveBehaviors.length > 0 ? 'text-red-400' : 'text-green-400';
+            
+            document.getElementById('distressSigns').textContent = distressBehaviors.length > 0 ? distressBehaviors.join(', ') : 'None';
+            document.getElementById('distressSigns').className = distressBehaviors.length > 0 ? 'text-red-400' : 'text-green-400';
+        }
+
+        function updateStatus(type, message) {
+            const statusOverlay = document.getElementById('statusOverlay');
+            
+            if (type === 'danger') {
+                statusOverlay.className = 'absolute top-2 left-2 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-semibold animate-pulse';
+            } else if (type === 'active') {
+                statusOverlay.className = 'absolute top-2 left-2 bg-blue-500 text-white px-3 py-1 rounded-full text-sm font-semibold';
+            } else if (type === 'safe') {
+                statusOverlay.className = 'absolute top-2 left-2 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-semibold';
+            } else {
+                statusOverlay.className = 'absolute top-2 left-2 bg-gray-500 text-white px-3 py-1 rounded-full text-sm font-semibold';
+            }
+            
+            statusOverlay.innerHTML = `<i class="fas fa-circle text-xs mr-1"></i>${message}`;
+        }
+
+        function captureImage() {
+            const captureCanvas = document.createElement('canvas');
+            const captureCtx = captureCanvas.getContext('2d');
+            
+            captureCanvas.width = videoElement.videoWidth;
+            captureCanvas.height = videoElement.videoHeight;
+            
+            captureCtx.drawImage(videoElement, 0, 0);
+            
+            // Convert to base64 and analyze
+            const dataURL = captureCanvas.toDataURL('image/jpeg', 0.8);
+            
+            fetch('/api/analyze', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    type: 'image',
+                    content: dataURL
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert(`Image captured and analyzed!\nHarassment detected: ${data.inappropriate_content ? 'Yes' : 'No'}\nConfidence: ${Math.round((data.confidence || 0) * 100)}%`);
+            });
+        }
+
+        function sendEmergencyAlert() {
+            fetch('/api/send-alert', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    type: 'camera_emergency',
+                    message: 'Camera detected harassment situation',
+                    location: 'Camera feed location'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert('Emergency alert sent! Authorities have been notified.');
+            });
+        }
+
+        function callEmergency(type) {
+            const contacts = {
+                'police': '100',
+                'women_helpline': '1091'
+            };
+            
+            const number = contacts[type];
+            if (number) {
+                window.open(`tel:${number}`);
+            }
+        }
+        
+         function startCalibration() {
+             // Reset calibration data
+             calibrationData.isCalibrated = false;
+             calibrationData.calibrationFrames = 0;
+             calibrationData.facialExpressions = {};
+             calibrationData.bodyLanguage = {};
+             
+             // Disable calibration button during calibration
+             document.getElementById('calibrateButton').disabled = true;
+             document.getElementById('calibrateButton').innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Calibrating...';
+             
+             updateStatus('active', 'Calibrating - Stay calm and still');
+         }
+         
+         function resetCalibration() {
+             // Reset calibration data
+             calibrationData.isCalibrated = false;
+             calibrationData.calibrationFrames = 0;
+             calibrationData.facialExpressions = {};
+             calibrationData.bodyLanguage = {};
+             
+             // Re-enable calibration button
+             document.getElementById('calibrateButton').disabled = false;
+             document.getElementById('calibrateButton').innerHTML = '<i class="fas fa-cog mr-2"></i>Calibrate Baseline';
+             
+             updateStatus('inactive', 'Calibration Reset');
+             
+             // Reset analysis display
+             currentAnalysis = {
+                 faceDetected: false,
+                 poseDetected: false,
+                 facialExpressions: {},
+                 bodyLanguage: {},
+                 harassmentIndicators: []
+             };
+             updateAnalysisDisplay();
+         }
+         
+         function toggleDebugMode() {
+             const debugMode = document.getElementById('debugMode').checked;
+             const debugInfo = document.getElementById('debugInfo');
+             
+             if (debugMode) {
+                 debugInfo.classList.remove('hidden');
+             } else {
+                 debugInfo.classList.add('hidden');
+             }
+         }
+         
+         function testFacialDetection() {
+             // Test facial detection with sample data
+             console.log('Testing facial detection...');
+             
+             // Check if video element is working
+             console.log('Video element:', videoElement);
+             console.log('Video dimensions:', videoElement.videoWidth, 'x', videoElement.videoHeight);
+             console.log('Video ready state:', videoElement.readyState);
+             console.log('MediaPipe faceMesh:', faceMesh);
+             console.log('MediaPipe pose:', pose);
+             
+             // Create sample landmarks for testing
+             const sampleLandmarks = Array(468).fill().map((_, i) => ({
+                 x: 0.5 + Math.sin(i * 0.1) * 0.1,
+                 y: 0.5 + Math.cos(i * 0.1) * 0.1,
+                 z: 0
+             }));
+             
+             // Test calculations
+             const fear = calculateFearExpression(sampleLandmarks);
+             const surprise = calculateSurpriseExpression(sampleLandmarks);
+             const eyeWideness = calculateEyeWideness(sampleLandmarks);
+             const mouthOpenness = calculateMouthOpenness(sampleLandmarks);
+             
+             console.log('Test Results:', {
+                 fear,
+                 surprise,
+                 eyeWideness,
+                 mouthOpenness
+             });
+             
+             alert(`Test Results:\nFear: ${fear.toFixed(3)}\nSurprise: ${surprise.toFixed(3)}\nEye Wideness: ${eyeWideness.toFixed(3)}\nMouth Openness: ${mouthOpenness.toFixed(3)}\n\nVideo: ${videoElement.videoWidth}x${videoElement.videoHeight}\nFaceMesh: ${faceMesh ? 'OK' : 'NULL'}`);
+         }
+         
+         function initializeFallbackDetection() {
+             console.log('Initializing fallback face detection...');
+             
+             // Simple fallback detection using basic image analysis
+             const fallbackInterval = setInterval(() => {
+                 if (videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+                     // Create canvas to analyze video frame
+                     const canvas = document.createElement('canvas');
+                     const ctx = canvas.getContext('2d');
+                     canvas.width = videoElement.videoWidth;
+                     canvas.height = videoElement.videoHeight;
+                     
+                     // Draw video frame to canvas
+                     ctx.drawImage(videoElement, 0, 0);
+                     
+                     // Get image data
+                     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                     const data = imageData.data;
+                     
+                     // Simple face detection based on skin tone detection
+                     let skinPixels = 0;
+                     let totalPixels = data.length / 4;
+                     
+                     for (let i = 0; i < data.length; i += 4) {
+                         const r = data[i];
+                         const g = data[i + 1];
+                         const b = data[i + 2];
+                         
+                         // Simple skin tone detection
+                         if (r > 95 && g > 40 && b > 20 && 
+                             Math.max(r, g, b) - Math.min(r, g, b) > 15 &&
+                             Math.abs(r - g) > 15 && r > g && r > b) {
+                             skinPixels++;
+                         }
+                     }
+                     
+                     const skinRatio = skinPixels / totalPixels;
+                     
+                     // If significant skin tone detected, assume face is present
+                     if (skinRatio > 0.1) {
+                         currentAnalysis.faceDetected = true;
+                         
+                         // Create mock landmarks for testing
+                         const mockLandmarks = Array(468).fill().map((_, i) => ({
+                             x: 0.5 + Math.sin(i * 0.01) * 0.1,
+                             y: 0.5 + Math.cos(i * 0.01) * 0.1,
+                             z: 0
+                         }));
+                         
+                         analyzeFacialExpressions(mockLandmarks);
+                         
+                         console.log('Fallback: Face detected (skin ratio:', skinRatio.toFixed(3), ')');
+                     } else {
+                         currentAnalysis.faceDetected = false;
+                         currentAnalysis.facialExpressions = {};
+                     }
+                     
+                     updateAnalysisDisplay();
+                 }
+             }, 1000); // Check every second
+             
+             // Store interval for cleanup
+             window.fallbackInterval = fallbackInterval;
+         }
+         
+         function startDemo() {
+            // Simulate MediaPipe analysis with demo data
+            const demoScenarios = [
+                {
+                    faceDetected: true,
+                    poseDetected: true,
+                    facialExpressions: { fear: 0.1, anger: 0.1, surprise: 0.2 },
+                    bodyLanguage: { armsRaised: 0, aggressiveStance: 0.2 },
+                    harassmentIndicators: []
+                },
+                {
+                    faceDetected: true,
+                    poseDetected: true,
+                    facialExpressions: { fear: 0.8, anger: 0.3, surprise: 0.9, mouthOpen: 0.7, eyeWideness: 0.8 },
+                    bodyLanguage: { armsRaised: 1, aggressiveStance: 0.8, pointingGesture: 0.9 },
+                    harassmentIndicators: ['fear_expression', 'surprise_expression', 'mouth_open_wide', 'eyes_wide_open', 'arms_raised', 'aggressive_stance', 'pointing_gesture']
+                },
+                {
+                    faceDetected: true,
+                    poseDetected: true,
+                    facialExpressions: { fear: 0.6, anger: 0.7, mouthOpen: 0.5 },
+                    bodyLanguage: { armsRaised: 0.5, invasionOfSpace: 0.8 },
+                    harassmentIndicators: ['fear_expression', 'anger_expression', 'arms_raised', 'invasion_of_space']
+                }
+            ];
+            
+            let currentScenario = 0;
+            
+            // Update UI for demo
+            document.getElementById('startDemo').disabled = true;
+            document.getElementById('startDemo').innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Demo Running';
+            
+            updateStatus('active', 'Demo Mode');
+            
+            // Simulate analysis every 3 seconds
+            const demoInterval = setInterval(() => {
+                currentAnalysis = demoScenarios[currentScenario];
+                updateAnalysisDisplay();
+                
+                currentScenario = (currentScenario + 1) % demoScenarios.length;
+            }, 3000);
+            
+            // Stop demo after 30 seconds
+            setTimeout(() => {
+                clearInterval(demoInterval);
+                document.getElementById('startDemo').disabled = false;
+                document.getElementById('startDemo').innerHTML = '<i class="fas fa-play mr-2"></i>Start Demo';
+                updateStatus('inactive', 'Demo Stopped');
+                
+                // Reset analysis
+                currentAnalysis = {
+                    faceDetected: false,
+                    poseDetected: false,
+                    facialExpressions: {},
+                    bodyLanguage: {},
+                    harassmentIndicators: []
+                };
+                updateAnalysisDisplay();
+            }, 30000);
+        }
+
+        // Listen for harassment alerts
+        socket.on('harassment_alert', function(data) {
+            if (data.incident.type === 'video') {
+                alert(`HARASSMENT DETECTED: ${data.message}`);
+            }
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            stopCamera();
+        });
+    </script>
+    
+    <script>
+        // Mobile menu toggle
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+    </script>
+</body>
+</html>
